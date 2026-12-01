@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import multer from 'multer';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { hasValidImageSignature, isSupportedImageUpload } from '../utils/imageUpload.js';
-import { isR2StorageConfigured, uploadFileToR2 } from '../services/r2Storage.js';
+import { isCloudinaryConfigured, uploadCloudinaryBuffer } from '../services/cloudinaryStorage.js';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import Order from '../models/Order.js';
@@ -68,12 +68,13 @@ router.post('/upload', upload.single('image'), async (req, res, next) => {
 
     const filename = createUploadFilename(req.file.originalname);
     let url;
-    if (isR2StorageConfigured()) {
-      url = await uploadFileToR2({
-        key: `uploads/${filename}`,
-        body: req.file.buffer,
-        contentType: req.file.mimetype
+    if (isCloudinaryConfigured()) {
+      const extension = path.extname(filename);
+      const publicId = `edgware-admin/${path.basename(filename, extension)}`;
+      const result = await uploadCloudinaryBuffer(req.file.buffer, {
+        public_id: publicId
       });
+      url = result.secure_url;
     } else {
       if (process.env.VERCEL === '1') {
         return res.status(503).json({

@@ -12,7 +12,7 @@ import adminRoutes from './routes/admin.js';
 import Category from './models/Category.js';
 import Product from './models/Product.js';
 import DocumentPage from './models/DocumentPage.js';
-import { getR2PublicUrlForUploadPath, isR2StorageConfigured } from './services/r2Storage.js';
+import { getCloudinaryUrlForLegacyPath, isCloudinaryConfigured } from './services/cloudinaryStorage.js';
 
 const app = express();
 
@@ -57,8 +57,8 @@ app.use(express.urlencoded({ extended: true }));
 
 app.get('/images/uploads/*', (req, res, next) => {
   try {
-    if (!isR2StorageConfigured()) return next();
-    return res.redirect(302, getR2PublicUrlForUploadPath(`/images/uploads/${req.params[0]}`));
+    if (!isCloudinaryConfigured()) return next();
+    return res.redirect(302, getCloudinaryUrlForLegacyPath(`/images/uploads/${req.params[0]}`));
   } catch (err) {
     next(err);
   }

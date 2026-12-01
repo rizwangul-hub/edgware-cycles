@@ -6,19 +6,17 @@ Deploy `frontend/` to Vercel as a Vite static site and deploy the Express API se
 
 The image upload tree is excluded from Git, so its files are not included in the backend deployment. Use durable storage for catalogue images and admin uploads; the frontend Vercel deployment does not serve the backend upload directory.
 
-### Cloudflare R2 image storage
+### Cloudinary image storage
 
-The backend supports Cloudflare R2 through its S3-compatible API. Create a bucket and configure a public custom domain for image delivery. Add these values to the backend host's environment settings:
+The backend uses Cloudinary for durable image delivery and admin uploads. Configure either `CLOUDINARY_URL` (from Cloudinary Console → Settings → API Keys) or all three values below in the backend host's environment settings:
 
-- `R2_ACCOUNT_ID`
-- `R2_ACCESS_KEY_ID`
-- `R2_SECRET_ACCESS_KEY`
-- `R2_BUCKET`
-- `R2_PUBLIC_BASE_URL` — HTTPS origin for the bucket's public custom domain, with no path.
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
 
-Configure all five values together. Scope the R2 API token to this bucket and object read/write access; never commit its credentials. The backend redirects existing `/images/uploads/...` catalogue paths to the corresponding R2 objects, so MongoDB image paths do not need to be rewritten. Admin uploads are sent to R2 when configured. On Vercel, uploads fail with an explicit error if durable image storage is missing; local development can still use the local uploads directory.
+Keep the API secret server-side and never commit or share it. The backend redirects existing `/images/uploads/...` catalogue paths to deterministic Cloudinary URLs, so MongoDB image paths do not need to be rewritten. Admin uploads go directly to Cloudinary when configured. On Vercel, uploads fail with an explicit error if Cloudinary is not configured; local development can still use the local uploads directory.
 
-From `backend/`, first run `npm run images:migrate-r2` to review the local image count and total size. This is a dry run and does not upload files or modify MongoDB. After reviewing the output and configuring a fresh or verified bucket, run `npm run images:migrate-r2 -- --apply` to upload supported image files while preserving their folder structure. Existing objects with matching keys are overwritten. This command uploads files only and does not modify MongoDB. Deploy the backend after adding its R2 environment variables.
+From `backend/`, first run `npm run images:migrate-cloudinary` to review the local image count and total size. This is a dry run and does not upload files or modify MongoDB. Check that the Cloudinary account has enough storage before running `npm run images:migrate-cloudinary -- --apply`. The apply command uploads supported files and overwrites matching deterministic public IDs, but does not modify MongoDB. Deploy the backend after adding its Cloudinary environment variables.
 
 ## Keep credentials out of Git
 
@@ -48,7 +46,7 @@ Set these variables in the API host's secret/environment settings; do not put pr
 
 Restrict database network access to the API host's supported private network or outbound IPs where possible. Do not expose MongoDB directly to the public internet.
 
-If you do not use R2, the API must run on a host with persistent disk mounted at `backend/public/images/uploads`. Back up uploaded images and the database separately.
+If you do not use Cloudinary, the API must run on a host with persistent disk mounted at `backend/public/images/uploads`. Back up uploaded images and the database separately.
 
 The SQL importer no longer creates an administrator. To create one explicitly, set `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` (at least 20 characters and at most 72 UTF-8 bytes; generate a 64-character value with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`), then run `npm run admin:create` from `backend/`. This command refuses to overwrite an existing account. Remove the bootstrap variables afterwards, sign in, and set a separate long-term password under **My Account → Change Password**. If the old built-in password may already exist in the database, reset it before launch by temporarily setting `ADMIN_EMAIL` and `ADMIN_NEW_PASSWORD`, then running `npm run admin:reset-password` from `backend/`; remove those variables afterwards.
 
