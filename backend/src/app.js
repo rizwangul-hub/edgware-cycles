@@ -74,6 +74,14 @@ app.use(async (req, res, next) => {
   }
 });
 
+app.get('/', (req, res) => {
+  res.json({
+    status: 'online',
+    service: 'Edgware Cycles MERN API',
+    health: '/api/health'
+  });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'online', service: 'Edgware Cycles MERN API' });
 });
