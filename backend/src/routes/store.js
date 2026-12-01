@@ -8,6 +8,8 @@ import ServiceBooking from '../models/ServiceBooking.js';
 import { ContactMessage, NewsletterSubscriber } from '../models/Inquiry.js';
 
 const router = express.Router();
+const SPECIAL_OFFERS_CATEGORY_ID = 44;
+const HOMEPAGE_SPECIAL_OFFERS_LIMIT = 8;
 
 // GET /api/store/home - Homepage data matching live edgwarecycles.co.uk
 router.get('/home', async (req, res, next) => {
@@ -24,7 +26,7 @@ router.get('/home', async (req, res, next) => {
       Category.find({ parentLegacyId: 0, hide: false }).sort({ priority: 1, name: 1 }).lean(),
       Category.find({ hide: false }).sort({ priority: 1, name: 1 }).lean(),
       Product.find({ disabled: false, name: { $ne: 'Product' } }).sort({ popularity: -1, _id: -1 }).limit(4).lean(),
-      Product.find({ disabled: false, showFeatured: true, image: { $ne: '' }, name: { $ne: 'Product' } }).sort({ legacyProductId: -1, _id: -1 }).limit(8).lean(),
+      Product.find({ disabled: false, legacyCatIds: SPECIAL_OFFERS_CATEGORY_ID }).sort({ legacyProductId: -1, _id: -1 }).limit(HOMEPAGE_SPECIAL_OFFERS_LIMIT).lean(),
       DocumentPage.find({}).sort({ order: 1 }).select('title slug legacyDocId').lean()
     ]);
 
@@ -58,23 +60,13 @@ router.get('/home', async (req, res, next) => {
       accessories = allCategories.filter((c) => c.parentLegacyId > 0).slice(0, 8);
     }
 
-    let finalSpecialOffers = specialOffers;
-    if (finalSpecialOffers.length < 8) {
-      const existingIds = finalSpecialOffers.map((p) => p._id);
-      const extra = await Product.find({ disabled: false, image: { $ne: '' }, name: { $ne: 'Product' }, _id: { $nin: existingIds } })
-        .sort({ legacyProductId: -1, _id: -1 })
-        .limit(8 - finalSpecialOffers.length)
-        .lean();
-      finalSpecialOffers = [...finalSpecialOffers, ...extra];
-    }
-
     res.json({
       success: true,
       banners,
       sidebarCategories,
       ourBikes,
       accessories,
-      specialOffers: finalSpecialOffers,
+      specialOffers,
       topSellers,
       docs
     });
@@ -172,7 +164,7 @@ router.get('/products', async (req, res, next) => {
   try {
     const { q = '', sort = 'featured', page = 1, limit = 24, special } = req.query;
     const query = { disabled: false };
-    if (special === 'true') query.showFeatured = true;
+    if (special === 'true') query.legacyCatIds = SPECIAL_OFFERS_CATEGORY_ID;
     if (q.trim()) {
       const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       query.$or = [{ name: regex }, { productCode: regex }, { description: regex }];

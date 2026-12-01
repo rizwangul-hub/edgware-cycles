@@ -290,22 +290,22 @@ export default function Layout({ children }) {
         <footer className="ec-footer" style={{ marginTop: 0 }}>
           <div className="ec-footer-top" style={{ backgroundImage: 'url("/styleImages/footer_bg.png")', backgroundSize: 'cover' }}>
             <div className="ec-social-links">
-              <a href="https://twitter.com" target="_blank" rel="noreferrer">
+              <a href="https://twitter.com/EdgwareCycles" target="_blank" rel="noreferrer">
                 <img src="/styleImages/X Icon png.png" alt="X" style={{ width: 34, height: 34, borderRadius: '50%' }} />
               </a>
-              <a href="https://facebook.com" target="_blank" rel="noreferrer">
+              <a href="https://www.facebook.com/edgwarecycles" target="_blank" rel="noreferrer">
                 <img src="/styleImages/Facebook Icon PNG.png" alt="Facebook" style={{ width: 34, height: 34, borderRadius: '50%' }} />
               </a>
-              <a href="https://tiktok.com" target="_blank" rel="noreferrer">
+              <a href="https://www.tiktok.com/@edgwarecycles?lang=en" target="_blank" rel="noreferrer">
                 <img src="/styleImages/TIK TOK icon png.png" alt="TikTok" style={{ width: 34, height: 34, borderRadius: '50%' }} />
               </a>
-              <a href="https://youtube.com" target="_blank" rel="noreferrer">
+              <a href="https://www.youtube.com/channel/UCpjc_2lsUjE-sBMyjqJLMHA" target="_blank" rel="noreferrer">
                 <img src="/styleImages/Youtube Icon Png.png" alt="YouTube" style={{ width: 34, height: 34, borderRadius: '50%' }} />
               </a>
-              <a href="https://instagram.com" target="_blank" rel="noreferrer">
+              <a href="https://www.instagram.com/edgwarecycleslondon/" target="_blank" rel="noreferrer">
                 <img src="/styleImages/Instagram Icon png.png" alt="Instagram" style={{ width: 34, height: 34, borderRadius: '50%' }} />
               </a>
-              <a href="https://threads.net" target="_blank" rel="noreferrer">
+              <a href="https://www.threads.net/@edgwarecycleslondon/" target="_blank" rel="noreferrer">
                 <img src="/styleImages/Threads Icon png.png" alt="Threads" style={{ width: 34, height: 34, borderRadius: '50%' }} />
               </a>
             </div>
