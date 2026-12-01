@@ -65,7 +65,7 @@ test('uploads buffers and streams with generated public IDs', async () => {
   process.env.CLOUDINARY_API_KEY = 'test-key';
   process.env.CLOUDINARY_API_SECRET = 'test-secret';
   const uploads = [];
-  cloudinary.uploader.upload_stream = (callback, options) => {
+  cloudinary.uploader.upload_stream = (options, callback) => {
     const stream = new PassThrough();
     const chunks = [];
     stream.on('data', (chunk) => chunks.push(chunk));

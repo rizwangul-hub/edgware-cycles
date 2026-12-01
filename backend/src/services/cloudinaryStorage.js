@@ -118,17 +118,17 @@ function createCloudinaryUploadStream(options) {
     resolveUpload = resolve;
     rejectUpload = reject;
   });
-  const stream = cloudinary.uploader.upload_stream((error, result) => {
-    if (error) return rejectUpload(error);
-    if (!result?.secure_url) return rejectUpload(new Error('Cloudinary upload returned no secure URL.'));
-    resolveUpload(result);
-  }, {
+  const stream = cloudinary.uploader.upload_stream({
     resource_type: 'image',
     overwrite: true,
     unique_filename: false,
     use_filename: false,
     invalidate: true,
     ...options
+  }, (error, result) => {
+    if (error) return rejectUpload(error);
+    if (!result?.secure_url) return rejectUpload(new Error('Cloudinary upload returned no secure URL.'));
+    resolveUpload(result);
   });
   stream.on('error', rejectUpload);
   return { stream, promise };
