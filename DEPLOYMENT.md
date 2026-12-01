@@ -2,16 +2,30 @@
 
 ## Deployment layout
 
-Deploy `frontend/` to Vercel as a Vite static site. The Express API is a separate Node service: it uses MongoDB and writes uploaded product images to `backend/public/images/uploads`. Vercel function filesystems are not persistent, so do not deploy the current upload API as a Vercel Function. Host the API on a Node service with persistent file storage, or migrate uploads to an object-storage/image service before making the API serverless.
+Deploy `frontend/` to Vercel as a Vite static site and deploy the Express API separately. The legacy catalogue image tree is excluded from Git, and Vercel function filesystems are not persistent. Configure durable image storage before relying on product images or admin uploads in a serverless deployment.
 
-The current upload tree is roughly 282 MB and contains catalogue images referenced by the database. Keep those images available to the API host or migrate them to durable image storage before deployment; ignoring or omitting them will break product images. The frontend Vercel deployment does not serve the backend upload directory.
+The image upload tree is excluded from Git, so its files are not included in the backend deployment. Use durable storage for catalogue images and admin uploads; the frontend Vercel deployment does not serve the backend upload directory.
+
+### Cloudflare R2 image storage
+
+The backend supports Cloudflare R2 through its S3-compatible API. Create a bucket and configure a public custom domain for image delivery. Add these values to the backend host's environment settings:
+
+- `R2_ACCOUNT_ID`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_BUCKET`
+- `R2_PUBLIC_BASE_URL` — HTTPS origin for the bucket's public custom domain, with no path.
+
+Configure all five values together. Scope the R2 API token to this bucket and object read/write access; never commit its credentials. The backend redirects existing `/images/uploads/...` catalogue paths to the corresponding R2 objects, so MongoDB image paths do not need to be rewritten. Admin uploads are sent to R2 when configured. On Vercel, uploads fail with an explicit error if durable image storage is missing; local development can still use the local uploads directory.
+
+From `backend/`, first run `npm run images:migrate-r2` to review the local image count and total size. This is a dry run and does not upload files or modify MongoDB. After reviewing the output and configuring a fresh or verified bucket, run `npm run images:migrate-r2 -- --apply` to upload supported image files while preserving their folder structure. Existing objects with matching keys are overwritten. This command uploads files only and does not modify MongoDB. Deploy the backend after adding its R2 environment variables.
 
 ## Keep credentials out of Git
 
 - The repository-level `.gitignore` excludes local `.env` files, dependencies, generated builds, and key files. The checked-in `.env.example` files contain placeholders only.
 - Never add `.env` files, MongoDB credentials, JWT secrets, or production API credentials to GitHub. `VITE_*` values are included in the browser bundle and must be treated as public.
 - If a secret was ever committed or shared, rotate it; deleting the file in a later commit does not remove it from Git history.
-- The current workspace is not yet a Git repository. Before pushing, initialize Git if needed, review `git status --ignored --short`, and confirm no `.env` or other credentials are staged.
+- Before pushing, review `git status --ignored --short` and confirm no `.env` or other credentials are staged.
 
 ## Vercel frontend
 
@@ -34,7 +48,7 @@ Set these variables in the API host's secret/environment settings; do not put pr
 
 Restrict database network access to the API host's supported private network or outbound IPs where possible. Do not expose MongoDB directly to the public internet.
 
-The current image upload implementation writes to local disk. Ensure the API host has a persistent disk mounted at `backend/public/images/uploads` (or move uploads to durable object storage) before enabling admin uploads. Back up uploaded images and the database separately.
+If you do not use R2, the API must run on a host with persistent disk mounted at `backend/public/images/uploads`. Back up uploaded images and the database separately.
 
 The SQL importer no longer creates an administrator. To create one explicitly, set `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` (at least 20 characters and at most 72 UTF-8 bytes; generate a 64-character value with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`), then run `npm run admin:create` from `backend/`. This command refuses to overwrite an existing account. Remove the bootstrap variables afterwards, sign in, and set a separate long-term password under **My Account → Change Password**. If the old built-in password may already exist in the database, reset it before launch by temporarily setting `ADMIN_EMAIL` and `ADMIN_NEW_PASSWORD`, then running `npm run admin:reset-password` from `backend/`; remove those variables afterwards.
 

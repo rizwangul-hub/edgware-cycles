@@ -12,6 +12,7 @@ import adminRoutes from './routes/admin.js';
 import Category from './models/Category.js';
 import Product from './models/Product.js';
 import DocumentPage from './models/DocumentPage.js';
+import { getR2PublicUrlForUploadPath, isR2StorageConfigured } from './services/r2Storage.js';
 
 const app = express();
 
@@ -54,7 +55,16 @@ app.use(morgan('dev'));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Serve migrated product/category/banner images with subfolder fallback
+app.get('/images/uploads/*', (req, res, next) => {
+  try {
+    if (!isR2StorageConfigured()) return next();
+    return res.redirect(302, getR2PublicUrlForUploadPath(`/images/uploads/${req.params[0]}`));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Serve local images when durable object storage is not configured.
 app.use('/images', express.static(path.resolve(process.cwd(), 'public/images')));
 app.get('/images/uploads/*', (req, res, next) => {
   const filename = path.basename(req.path).toLowerCase();
@@ -62,7 +72,7 @@ app.get('/images/uploads/*', (req, res, next) => {
   if (!found) found = imageIndex.get(`thumb_${filename}`);
   if (!found) found = imageIndex.get(`tiny_${filename}`);
   if (found) return res.sendFile(found);
-  next();
+  return res.sendStatus(404);
 });
 
 app.use(async (req, res, next) => {

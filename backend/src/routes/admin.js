@@ -1,10 +1,11 @@
 import express from 'express';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { open, unlink } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import multer from 'multer';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { hasValidImageSignature, isSupportedImageUpload } from '../utils/imageUpload.js';
+import { isR2StorageConfigured, uploadFileToR2 } from '../services/r2Storage.js';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import Order from '../models/Order.js';
@@ -18,21 +19,8 @@ import { ContactMessage } from '../models/Inquiry.js';
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, path.resolve(process.cwd(), 'public/images/uploads'));
-  },
-  filename: (req, file, cb) => {
-    const originalExtension = path.extname(file.originalname);
-    const ext = originalExtension.toLowerCase();
-    const base = path.basename(file.originalname, originalExtension)
-      .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .slice(0, 80) || 'image';
-    cb(null, `${Date.now()}-${randomBytes(8).toString('hex')}-${base}${ext}`);
-  }
-});
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, callback) => {
     if (!isSupportedImageUpload(file.originalname, file.mimetype)) {
@@ -44,23 +32,13 @@ const upload = multer({
   }
 });
 
-async function readUploadHeader(filePath) {
-  const file = await open(filePath, 'r');
-  try {
-    const header = Buffer.alloc(12);
-    const { bytesRead } = await file.read(header, 0, header.length, 0);
-    return header.subarray(0, bytesRead);
-  } finally {
-    await file.close();
-  }
-}
-
-async function removeUpload(filePath) {
-  try {
-    await unlink(filePath);
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
+function createUploadFilename(originalName) {
+  const originalExtension = path.extname(originalName);
+  const extension = originalExtension.toLowerCase();
+  const base = path.basename(originalName, originalExtension)
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 80) || 'image';
+  return `${Date.now()}-${randomBytes(8).toString('hex')}-${base}${extension}`;
 }
 
 router.get('/stats', async (req, res, next) => {
@@ -83,18 +61,34 @@ router.post('/upload', upload.single('image'), async (req, res, next) => {
     return res.status(400).json({ success: false, message: 'No image uploaded' });
   }
   try {
-    const header = await readUploadHeader(req.file.path);
+    const header = req.file.buffer.subarray(0, 12);
     if (!hasValidImageSignature(header, req.file.mimetype)) {
-      await removeUpload(req.file.path);
       return res.status(400).json({ success: false, message: 'The uploaded file is not a valid supported image.' });
     }
-    res.json({ success: true, url: `/images/uploads/${req.file.filename}` });
-  } catch (error) {
-    try {
-      await removeUpload(req.file.path);
-    } catch (cleanupError) {
-      return next(cleanupError);
+
+    const filename = createUploadFilename(req.file.originalname);
+    let url;
+    if (isR2StorageConfigured()) {
+      url = await uploadFileToR2({
+        key: `uploads/${filename}`,
+        body: req.file.buffer,
+        contentType: req.file.mimetype
+      });
+    } else {
+      if (process.env.VERCEL === '1') {
+        return res.status(503).json({
+          success: false,
+          message: 'Durable image storage is not configured on this deployment.'
+        });
+      }
+      const uploadDirectory = path.resolve(process.cwd(), 'public/images/uploads');
+      await mkdir(uploadDirectory, { recursive: true });
+      await writeFile(path.join(uploadDirectory, filename), req.file.buffer, { flag: 'wx' });
+      url = `/images/uploads/${filename}`;
     }
+
+    res.json({ success: true, url });
+  } catch (error) {
     next(error);
   }
 });
