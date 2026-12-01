@@ -1,0 +1,17 @@
+# Secrets and local environment configuration
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and generated output
+**/node_modules/
+**/dist/
+**/.vercel/
+backend/public/images/uploads/
+
+# Local logs and private key material
+**/npm-debug.log*
+**/*.pem
+**/*.key
+**/*.p12
+.vercel/

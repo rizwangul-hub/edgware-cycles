@@ -1,0 +1,48 @@
+# GitHub and Vercel deployment
+
+## Deployment layout
+
+Deploy `frontend/` to Vercel as a Vite static site. The Express API is a separate Node service: it uses MongoDB and writes uploaded product images to `backend/public/images/uploads`. Vercel function filesystems are not persistent, so do not deploy the current upload API as a Vercel Function. Host the API on a Node service with persistent file storage, or migrate uploads to an object-storage/image service before making the API serverless.
+
+The current upload tree is roughly 282 MB and contains catalogue images referenced by the database. Keep those images available to the API host or migrate them to durable image storage before deployment; ignoring or omitting them will break product images. The frontend Vercel deployment does not serve the backend upload directory.
+
+## Keep credentials out of Git
+
+- The repository-level `.gitignore` excludes local `.env` files, dependencies, generated builds, and key files. The checked-in `.env.example` files contain placeholders only.
+- Never add `.env` files, MongoDB credentials, JWT secrets, or production API credentials to GitHub. `VITE_*` values are included in the browser bundle and must be treated as public.
+- If a secret was ever committed or shared, rotate it; deleting the file in a later commit does not remove it from Git history.
+- The current workspace is not yet a Git repository. Before pushing, initialize Git if needed, review `git status --ignored --short`, and confirm no `.env` or other credentials are staged.
+
+## Vercel frontend
+
+1. Import the GitHub repository into Vercel.
+2. Set **Root Directory** to `frontend`. Use the Vite preset, build command `npm run build`, and output directory `dist`.
+3. Add `VITE_API_URL` in Vercel Project Settings for Production (and Preview if used). Its value is the HTTPS origin of the deployed API, without `/api`, for example `https://api.example.com`. This value is public, not a secret. The Vercel build rejects a missing, non-HTTPS, or non-origin value rather than silently deploying a site pointed at localhost.
+4. Add the production Vercel URL and any custom website domain to the API's `CORS_ORIGINS` setting as exact comma-separated origins, with no trailing slash.
+5. The frontend `vercel.json` provides SPA route fallback and baseline browser security headers. Test direct navigation to a product/category route after deployment.
+
+## API host and production environment
+
+Set these variables in the API host's secret/environment settings; do not put production values in Git:
+
+- `NODE_ENV=production`
+- `MONGODB_URI` — production MongoDB connection string; use a dedicated database user with only the permissions the app needs.
+- `JWT_SECRET` — unique random value of at least 32 characters. Generate one locally, for example with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`; do not reuse the development value.
+- `CORS_ORIGINS` — exact HTTPS origin(s) for the Vercel site and any production custom domain.
+- `PUBLIC_SITE_URL` — canonical HTTPS website origin used by the sitemap.
+- `PORT` is normally assigned by the hosting provider.
+
+Restrict database network access to the API host's supported private network or outbound IPs where possible. Do not expose MongoDB directly to the public internet.
+
+The current image upload implementation writes to local disk. Ensure the API host has a persistent disk mounted at `backend/public/images/uploads` (or move uploads to durable object storage) before enabling admin uploads. Back up uploaded images and the database separately.
+
+The SQL importer no longer creates an administrator. To create one explicitly, set `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` (at least 20 characters and at most 72 UTF-8 bytes; generate a 64-character value with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`), then run `npm run admin:create` from `backend/`. This command refuses to overwrite an existing account. Remove the bootstrap variables afterwards, sign in, and set a separate long-term password under **My Account → Change Password**. If the old built-in password may already exist in the database, reset it before launch by temporarily setting `ADMIN_EMAIL` and `ADMIN_NEW_PASSWORD`, then running `npm run admin:reset-password` from `backend/`; remove those variables afterwards.
+
+## Before launch
+
+- Confirm the GitHub repository visibility is intentional and inspect staged files for secrets.
+- Set distinct production secrets; never use the local `.env` values.
+- Create/verify the production admin account and use a unique password with MFA on the hosting and database accounts.
+- Verify API health, login, admin authorization, product images, and checkout against production data before announcing the site.
+- Check that CORS only lists the intended website origins and that the Vercel response includes the configured security headers.
+- Configure backups and a rollback path before importing or modifying production catalogue data.
