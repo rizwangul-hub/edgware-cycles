@@ -325,6 +325,7 @@ body {
   background-size: 100% auto;
   background-color: #00787c;
   padding: 0;
+  min-height: 440px;
 }
 
 .ec-sidebar-menu ul {
@@ -632,9 +633,9 @@ body {
   margin: 10px 0;
 }
 
-.ec-admin-form input,
+.ec-admin-form input:not([type="checkbox"]),
 .ec-admin-form textarea,
-.ec-admin-record input,
+.ec-admin-record input:not([type="checkbox"]),
 .ec-admin-record textarea,
 .ec-admin-form-row > input {
   flex: 1 1 180px;
@@ -643,6 +644,38 @@ body {
   padding: 8px;
   border: 1px solid #ccc;
   border-radius: 4px;
+}
+
+.ec-admin-permissions {
+  display: grid;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.ec-admin-permission-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) repeat(4, minmax(64px, auto));
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.ec-admin-permission-row label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-transform: capitalize;
+}
+
+.ec-admin-permission-row input[type="checkbox"],
+.ec-account-form input[type="checkbox"] {
+  width: auto;
+  min-width: 16px;
+  margin: 0;
+  padding: 0;
 }
 
 .ec-admin-notice {
@@ -1230,7 +1263,8 @@ body {
   gap: 8px;
 }
 
-.ec-account-form input {
+.ec-account-form input:not([type="checkbox"]),
+.ec-account-form select {
   width: 100%;
   min-width: 0;
   padding: 9px;
@@ -1241,5 +1275,13 @@ body {
 @media (max-width: 600px) {
   .ec-account-form-row {
     grid-template-columns: 1fr;
+  }
+
+  .ec-admin-permission-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ec-admin-permission-row strong {
+    grid-column: 1 / -1;
   }
 }

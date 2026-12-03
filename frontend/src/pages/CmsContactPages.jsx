@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Layout from '../components/Layout';
-import { api } from '../services/api';
+import { api, API_BASE, assetUrl } from '../services/api';
 import { setSeoMeta } from '../utils/seo';
 
 export function DocumentPageView({ legacyDocId }) {
@@ -46,9 +46,29 @@ export function DocumentPageView({ legacyDocId }) {
           <div className="ec-section-heading" style={{ marginTop: 0 }}>
             <span>{doc.title}</span>
           </div>
+          {(doc.imageOne || doc.imageTwo) && (
+            <div style={{ display: 'flex', gap: 11, marginTop: 10, flexWrap: 'wrap' }}>
+              {doc.imageOne && (
+                <img
+                  src={assetUrl(doc.imageOne.includes('/') ? doc.imageOne : `/images/uploads/docImages/${doc.imageOne}`)}
+                  alt={doc.title}
+                  style={{ maxWidth: '49%', height: 'auto', display: 'block' }}
+                />
+              )}
+              {doc.imageTwo && (
+                <img
+                  src={assetUrl(doc.imageTwo.includes('/') ? doc.imageTwo : `/images/uploads/docImages/${doc.imageTwo}`)}
+                  alt={`${doc.title} 2`}
+                  style={{ maxWidth: '49%', height: 'auto', display: 'block' }}
+                />
+              )}
+            </div>
+          )}
           <div
             style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}
-            dangerouslySetInnerHTML={{ __html: doc.content }}
+            dangerouslySetInnerHTML={{
+              __html: (doc.content || '').replace(/src=["']\/?images\/uploads\//gi, `src="${API_BASE}/images/uploads/`)
+            }}
           />
         </div>
       )}
@@ -77,6 +97,19 @@ export function ContactPage() {
     <Layout showHero={false}>
       <div className="ec-section-heading" style={{ marginTop: 0 }}>
         <span>Contact Us — Edgware Cycles</span>
+      </div>
+
+      <div style={{ display: 'flex', gap: 11, marginTop: 10, flexWrap: 'wrap' }}>
+        <img
+          src={assetUrl('/images/uploads/docImages/23112024155117_1.jpg')}
+          alt="Edgware Cycles Shop"
+          style={{ maxWidth: '49%', height: 'auto', display: 'block' }}
+        />
+        <img
+          src={assetUrl('/images/uploads/docImages/23112024155117_2.jpg')}
+          alt="Edgware Cycles Cycling"
+          style={{ maxWidth: '49%', height: 'auto', display: 'block' }}
+        />
       </div>
 
       <div style={{ display: 'flex', gap: 20, marginTop: 14, flexWrap: 'wrap' }}>

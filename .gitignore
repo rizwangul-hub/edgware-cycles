@@ -1,4 +1,4 @@
-# Secrets and local environment configuration
+g# Secrets and local environment configuration
 **/.env
 **/.env.*
 !**/.env.example
@@ -7,7 +7,6 @@
 **/node_modules/
 **/dist/
 **/.vercel/
-backend/public/images/uploads/
 
 # Local logs and private key material
 **/npm-debug.log*
@@ -15,3 +14,7 @@ backend/public/images/uploads/
 **/*.key
 **/*.p12
 .vercel/
+
+# Local deploy archives and legacy uploads
+deploy-zips/
+backend/public/images/uploads/

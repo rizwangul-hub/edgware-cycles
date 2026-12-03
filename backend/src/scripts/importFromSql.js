@@ -7,6 +7,7 @@ import Product from '../models/Product.js';
 import DocumentPage from '../models/DocumentPage.js';
 import Banner from '../models/Banner.js';
 import Review from '../models/Review.js';
+import User from '../models/User.js';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
@@ -32,9 +33,15 @@ function normalizeImagePath(img) {
 /**
  * Parse all INSERT INTO `tableName` (...) VALUES (...), (...); statements
  */
-function parseTableInserts(sql, tableName) {
+function parseTableInserts(sql, tableName, asRecords = false) {
   const rows = [];
   const prefix = `INSERT INTO \`${tableName}\``;
+  const schemaMatch = asRecords
+    ? sql.match(new RegExp(`CREATE TABLE\\s+\`${tableName}\`\\s*\\((.*?)\\)\\s*ENGINE`, 'is'))
+    : null;
+  const schemaColumns = schemaMatch
+    ? Array.from(schemaMatch[1].matchAll(/^\s*`([^`]+)`\s+/gm), (match) => match[1])
+    : [];
   let pos = 0;
 
   while (true) {
@@ -43,6 +50,9 @@ function parseTableInserts(sql, tableName) {
 
     const valuesIdx = sql.indexOf('VALUES', idx);
     if (valuesIdx === -1) break;
+    const insertHeader = sql.slice(idx + prefix.length, valuesIdx);
+    const insertColumns = Array.from(insertHeader.matchAll(/`([^`]+)`/g), (match) => match[1]);
+    const columns = insertColumns.length ? insertColumns : schemaColumns;
 
     let i = valuesIdx + 6;
     const len = sql.length;
@@ -119,7 +129,11 @@ function parseTableInserts(sql, tableName) {
         while (i < len && (sql[i] === ' ' || sql[i] === '\n' || sql[i] === '\r' || sql[i] === '\t')) i++;
         if (sql[i] === ',') i++;
       }
-      rows.push(values);
+      if (asRecords && columns.length === values.length) {
+        rows.push(Object.fromEntries(columns.map((column, index) => [column, values[index]])));
+      } else {
+        rows.push(values);
+      }
     }
     pos = i;
   }
@@ -151,11 +165,17 @@ async function runImport() {
   const rawDocs = parseTableInserts(sql, 'CubeCart_docs');
   const rawBanners = parseTableInserts(sql, 'CubeCart_flashBanner');
   const rawReviews = parseTableInserts(sql, 'CubeCart_reviews');
-  console.log(`Rows found: ${rawCats.length} categories, ${rawProds.length} products, ${rawImgIdx.length} gallery images, ${rawDocs.length} pages, ${rawBanners.length} banners, ${rawReviews.length} reviews.`);
+  const rawCustomers = parseTableInserts(sql, 'CubeCart_customer', true);
+  const rawAdminUsers = parseTableInserts(sql, 'CubeCart_admin_users', true);
+  const rawAdminPermissions = parseTableInserts(sql, 'CubeCart_admin_permissions', true);
+  const rawAdminSections = parseTableInserts(sql, 'CubeCart_admin_sections', true);
+  const registeredCustomers = rawCustomers.filter((customer) => Number(customer.type) === 1);
+  console.log(`Rows found: ${rawCats.length} categories, ${rawProds.length} products, ${rawImgIdx.length} gallery images, ${rawDocs.length} pages, ${rawBanners.length} banners, ${rawReviews.length} reviews, ${registeredCustomers.length} registered customers, ${rawAdminUsers.length} administrators.`);
 
   if (!apply) {
     console.log('Dry run only. No database connection or changes were made.');
-    console.log('After reviewing the counts and backing up the database, use -- --apply --replace-existing-data to replace the migrated collections.');
+    console.log('The apply command replaces catalogue/content collections and safely merges valid legacy accounts without overwriting existing users.');
+    console.log('After reviewing the counts and backing up the database, use -- --apply --replace-existing-data to continue.');
     return;
   }
 
@@ -335,6 +355,128 @@ async function runImport() {
     revCount++;
   }
   console.log(`Imported Reviews: ${revCount}`);
+
+  // 7. Merge customer and administrator accounts without overwriting existing MERN accounts.
+  const validEmail = (email) => typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const legacyAdminModules = {
+    users: 'administrators',
+    products: 'products',
+    categories: 'categories',
+    documents: 'pages',
+    customers: 'customers',
+    filemanager: 'filemanager',
+    statistics: 'dashboard',
+    settings: 'settings',
+    orders: 'orders'
+  };
+  const sectionModules = new Map(
+    rawAdminSections
+      .filter((section) => legacyAdminModules[String(section.name || '').toLowerCase()])
+      .map((section) => [Number(section.sectId), legacyAdminModules[String(section.name).toLowerCase()]])
+  );
+  const permissionsByAdmin = new Map();
+  for (const permission of rawAdminPermissions) {
+    const moduleName = sectionModules.get(Number(permission.sectId));
+    if (!moduleName) continue;
+    if (!permissionsByAdmin.has(Number(permission.adminId))) permissionsByAdmin.set(Number(permission.adminId), {});
+    permissionsByAdmin.get(Number(permission.adminId))[moduleName] = {
+      read: Number(permission.read) === 1,
+      write: Number(permission.write) === 1,
+      edit: Number(permission.edit) === 1,
+      delete: Number(permission.delete) === 1
+    };
+  }
+
+  let importedCustomers = 0;
+  let skippedCustomers = 0;
+  for (const customer of registeredCustomers) {
+    const email = String(customer.email || '').trim().toLowerCase();
+    const passwordHash = String(customer.password || '');
+    const salt = String(customer.salt || '');
+    const customerId = Number(customer.customer_id);
+    if (
+      !validEmail(email) ||
+      !Number.isInteger(customerId) ||
+      !/^[a-f0-9]{32}$/i.test(passwordHash) ||
+      !salt ||
+      typeof customer.firstName !== 'string' ||
+      !customer.firstName.trim()
+    ) {
+      skippedCustomers++;
+      continue;
+    }
+    if (await User.exists({ $or: [{ email }, { legacyCustomerId: customerId }] })) {
+      skippedCustomers++;
+      continue;
+    }
+    await User.create({
+      title: customer.title || '',
+      firstName: customer.firstName.trim(),
+      lastName: String(customer.lastName || '').trim(),
+      email,
+      password: passwordHash,
+      passwordScheme: 'legacy-cubecart',
+      legacyPasswordSalt: salt,
+      companyName: customer.companyName || '',
+      phone: customer.phone || '',
+      mobile: customer.mobile || '',
+      address: {
+        line1: customer.add_1 || '',
+        line2: customer.add_2 || '',
+        town: customer.town || '',
+        county: customer.county || '',
+        postcode: customer.postcode || '',
+        country: customer.country || 'United Kingdom'
+      },
+      emailOptIn: Number(customer.optIn1st) === 1,
+      htmlEmail: Number(customer.htmlEmail) !== 0,
+      legacyCustomerId: customerId,
+      role: 'customer'
+    });
+    importedCustomers++;
+  }
+
+  let importedAdmins = 0;
+  let skippedAdmins = 0;
+  for (const admin of rawAdminUsers) {
+    const email = String(admin.email || '').trim().toLowerCase();
+    const username = String(admin.username || '').trim().toLowerCase();
+    const passwordHash = String(admin.password || '');
+    const salt = String(admin.salt || '');
+    const adminId = Number(admin.adminId);
+    const nameParts = String(admin.name || '').trim().split(/\s+/).filter(Boolean);
+    if (
+      !validEmail(email) ||
+      !/^[a-z0-9._-]{1,64}$/i.test(username) ||
+      !Number.isInteger(adminId) ||
+      !/^[a-f0-9]{32}$/i.test(passwordHash) ||
+      !salt
+    ) {
+      skippedAdmins++;
+      continue;
+    }
+    if (await User.exists({ $or: [{ email }, { username }, { legacyAdminId: adminId }] })) {
+      skippedAdmins++;
+      continue;
+    }
+    const isSuperAdmin = Number(admin.isSuper) === 1;
+    await User.create({
+      firstName: nameParts[0] || username,
+      lastName: nameParts.slice(1).join(' '),
+      email,
+      username,
+      notes: String(admin.notes || ''),
+      password: passwordHash,
+      passwordScheme: 'legacy-cubecart',
+      legacyPasswordSalt: salt,
+      legacyAdminId: adminId,
+      role: 'admin',
+      isSuperAdmin,
+      permissions: isSuperAdmin ? undefined : permissionsByAdmin.get(adminId) || {}
+    });
+    importedAdmins++;
+  }
+  console.log(`Merged accounts: ${importedCustomers} customers imported (${skippedCustomers} skipped), ${importedAdmins} administrators imported (${skippedAdmins} skipped).`);
 
   console.log('SQL migration completed successfully!');
   process.exit(0);

@@ -216,7 +216,7 @@ export default function Layout({ children }) {
         <nav className={`ec-menu ${mobileMenuOpen ? 'open' : ''}`}>
           <Link onClick={closeMobileMenu} to="/" className={location.pathname === '/' ? 'active' : ''}>HOME</Link>
           <Link onClick={closeMobileMenu} to="/page/about-us">ABOUT US</Link>
-          <Link onClick={closeMobileMenu} to="/category/used-bikes">SECOND HAND BICYCLES</Link>
+          <Link onClick={closeMobileMenu} to="/page/used-bicycles">SECOND HAND BICYCLES</Link>
           <Link onClick={closeMobileMenu} to="/page/repair-services">REPAIR / SERVICES</Link>
           <Link onClick={closeMobileMenu} to="/page/cash-for-bikes">CASH FOR BIKES</Link>
           <Link onClick={closeMobileMenu} to="/page/cycle-scheme">CYCLE SCHEME</Link>

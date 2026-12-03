@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { api } from '../services/api';
 import { useStore } from '../context/StoreContext';
@@ -28,16 +28,54 @@ export function LoginPage() {
   return (
     <Layout showHero={false}>
       <div className="ec-section-heading" style={{ marginTop: 0 }}>
-        <span>Customer / Admin Login</span>
+        <span>Customer Login</span>
       </div>
       <form onSubmit={handleSubmit} style={{ maxWidth: 380, marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {err && <div style={{ color: '#c62828', fontWeight: 'bold' }}>{err}</div>}
         <input required type="email" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
         <input required type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
         <button type="submit" className="ec-btn-details" style={{ padding: 10, fontSize: 14 }}>Login</button>
+        <Link to="/forgot-password" style={{ color: '#005f62', textDecoration: 'underline', fontSize: 12 }}>Forgot your password?</Link>
         <p style={{ fontSize: 12 }}>
           New customer? <Link to="/register" style={{ color: '#005f62', textDecoration: 'underline' }}>Register here</Link>
         </p>
+        <p style={{ fontSize: 12 }}>
+          Administrator? <Link to="/admin/login" style={{ color: '#005f62', textDecoration: 'underline' }}>Admin login</Link>
+        </p>
+      </form>
+    </Layout>
+  );
+}
+
+export function AdminLoginPage() {
+  const { loginUser } = useStore();
+  const navigate = useNavigate();
+  const [usernameOrEmail, setUsernameOrEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState('');
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setErr('');
+    try {
+      const response = await api.post('/auth/admin-login', { usernameOrEmail, password });
+      loginUser(response.data.token, response.data.user);
+      navigate('/admin');
+    } catch (error) {
+      setErr(error.response?.data?.message || 'Admin login failed.');
+    }
+  };
+
+  return (
+    <Layout showHero={false}>
+      <div className="ec-section-heading" style={{ marginTop: 0 }}><span>Administrator Login</span></div>
+      <form onSubmit={handleSubmit} style={{ maxWidth: 380, marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {err && <div role="alert" style={{ color: '#c62828', fontWeight: 'bold' }}>{err}</div>}
+        <input required autoComplete="username" placeholder="Username or email" value={usernameOrEmail} onChange={(event) => setUsernameOrEmail(event.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
+        <input required type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
+        <button type="submit" className="ec-btn-details" style={{ padding: 10, fontSize: 14 }}>Login</button>
+        <Link to="/forgot-password" style={{ color: '#005f62', textDecoration: 'underline', fontSize: 12 }}>Forgot your password?</Link>
+        <Link to="/login" style={{ color: '#005f62', textDecoration: 'underline', fontSize: 12 }}>Customer login</Link>
       </form>
     </Layout>
   );
@@ -46,8 +84,26 @@ export function LoginPage() {
 export function RegisterPage() {
   const { loginUser } = useStore();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '' });
+  const [form, setForm] = useState({
+    title: '',
+    firstName: '',
+    lastName: '',
+    email: '',
+    companyName: '',
+    phone: '',
+    mobile: '',
+    address: { line1: '', line2: '', town: '', county: '', postcode: '', country: 'United Kingdom' },
+    password: '',
+    passwordConfirmation: '',
+    emailOptIn: false,
+    htmlEmail: true,
+    termsAccepted: false
+  });
   const [err, setErr] = useState('');
+  const updateAddress = (field, value) => setForm((current) => ({
+    ...current,
+    address: { ...current.address, [field]: value }
+  }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -68,26 +124,129 @@ export function RegisterPage() {
       <div className="ec-section-heading" style={{ marginTop: 0 }}>
         <span>Create An Account</span>
       </div>
-      <form onSubmit={handleSubmit} style={{ maxWidth: 420, marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <form onSubmit={handleSubmit} className="ec-account-form" style={{ maxWidth: 620, marginTop: 16 }}>
         {err && <div style={{ color: '#c62828', fontWeight: 'bold' }}>{err}</div>}
-        <input required placeholder="First Name *" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
-        <input placeholder="Last Name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
-        <input required type="email" placeholder="Email Address *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
-        <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
-        <input required type="password" minLength={12} maxLength={72} autoComplete="new-password" placeholder="Password (12+ characters) *" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
+        <div className="ec-account-form-row">
+          <select value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })}>
+            <option value="">Title</option><option>Mr</option><option>Mrs</option><option>Ms</option><option>Miss</option><option>Dr</option>
+          </select>
+          <input required placeholder="First name *" autoComplete="given-name" value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} />
+          <input required placeholder="Last name *" autoComplete="family-name" value={form.lastName} onChange={(event) => setForm({ ...form, lastName: event.target.value })} />
+        </div>
+        <input required type="email" autoComplete="email" placeholder="Email address *" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+        <input placeholder="Company" autoComplete="organization" value={form.companyName} onChange={(event) => setForm({ ...form, companyName: event.target.value })} />
+        <div className="ec-account-form-row">
+          <input required type="tel" autoComplete="tel" placeholder="Telephone *" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
+          <input type="tel" placeholder="Mobile" value={form.mobile} onChange={(event) => setForm({ ...form, mobile: event.target.value })} />
+        </div>
+        <input required autoComplete="address-line1" placeholder="Address line 1 *" value={form.address.line1} onChange={(event) => updateAddress('line1', event.target.value)} />
+        <input autoComplete="address-line2" placeholder="Address line 2" value={form.address.line2} onChange={(event) => updateAddress('line2', event.target.value)} />
+        <div className="ec-account-form-row">
+          <input required autoComplete="address-level2" placeholder="Town / city *" value={form.address.town} onChange={(event) => updateAddress('town', event.target.value)} />
+          <input required autoComplete="address-level1" placeholder="County *" value={form.address.county} onChange={(event) => updateAddress('county', event.target.value)} />
+          <input required autoComplete="postal-code" placeholder="Postcode *" value={form.address.postcode} onChange={(event) => updateAddress('postcode', event.target.value)} />
+        </div>
+        <input required autoComplete="country-name" placeholder="Country *" value={form.address.country} onChange={(event) => updateAddress('country', event.target.value)} />
+        <input required type="password" minLength={12} maxLength={72} autoComplete="new-password" placeholder="Password (12+ characters) *" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+        <input required type="password" minLength={12} maxLength={72} autoComplete="new-password" placeholder="Confirm password *" value={form.passwordConfirmation} onChange={(event) => setForm({ ...form, passwordConfirmation: event.target.value })} />
+        <label><input type="checkbox" checked={form.emailOptIn} onChange={(event) => setForm({ ...form, emailOptIn: event.target.checked })} /> I would like to receive email offers and updates.</label>
+        <label><input type="checkbox" checked={form.htmlEmail} onChange={(event) => setForm({ ...form, htmlEmail: event.target.checked })} /> Send emails in HTML format.</label>
+        <label><input required type="checkbox" checked={form.termsAccepted} onChange={(event) => setForm({ ...form, termsAccepted: event.target.checked })} /> I accept the terms and conditions. *</label>
         <button type="submit" className="ec-btn-details" style={{ padding: 10, fontSize: 14 }}>Register</button>
       </form>
     </Layout>
   );
 }
 
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setMessage('');
+    setError('');
+    try {
+      const response = await api.post('/auth/forgot-password', { email });
+      setMessage(response.data?.message || 'If an account exists for that email, password reset instructions will be sent.');
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Password reset could not be requested.');
+    }
+  };
+
+  return (
+    <Layout showHero={false}>
+      <div className="ec-section-heading" style={{ marginTop: 0 }}><span>Forgot Password</span></div>
+      <form onSubmit={handleSubmit} style={{ maxWidth: 420, marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <p>Enter your account email address and we will send a secure reset link if it matches an account.</p>
+        {error && <p role="alert" style={{ color: '#b71c1c' }}>{error}</p>}
+        {message && <p role="status">{message}</p>}
+        <input required type="email" autoComplete="email" placeholder="Email address" value={email} onChange={(event) => setEmail(event.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
+        <button type="submit" className="ec-btn-details">Send reset link</button>
+        <Link to="/login" style={{ color: '#005f62', textDecoration: 'underline' }}>Return to login</Link>
+      </form>
+    </Layout>
+  );
+}
+
+export function ResetPasswordPage() {
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token') || '';
+  const [password, setPassword] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [completed, setCompleted] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setMessage('');
+    setError('');
+    try {
+      const response = await api.post('/auth/reset-password', {
+        token,
+        newPassword: password,
+        passwordConfirmation
+      });
+      setMessage(response.data?.message || 'Password reset successfully.');
+      setCompleted(true);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Password could not be reset.');
+    }
+  };
+
+  return (
+    <Layout showHero={false}>
+      <div className="ec-section-heading" style={{ marginTop: 0 }}><span>Reset Password</span></div>
+      <form onSubmit={handleSubmit} style={{ maxWidth: 420, marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {!token && <p role="alert" style={{ color: '#b71c1c' }}>This reset link is incomplete.</p>}
+        {error && <p role="alert" style={{ color: '#b71c1c' }}>{error}</p>}
+        {message && <p role="status">{message}</p>}
+        {!completed && token && <>
+          <input required type="password" minLength={12} maxLength={72} autoComplete="new-password" placeholder="New password (12+ characters)" value={password} onChange={(event) => setPassword(event.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
+          <input required type="password" minLength={12} maxLength={72} autoComplete="new-password" placeholder="Confirm new password" value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
+          <button type="submit" className="ec-btn-details">Set new password</button>
+        </>}
+        {completed && <Link to="/login" style={{ color: '#005f62', textDecoration: 'underline' }}>Continue to login</Link>}
+      </form>
+    </Layout>
+  );
+}
+
 export function AccountPage() {
-  const { user, updateUser } = useStore();
+  const { user, updateUser, loginUser } = useStore();
   const [orders, setOrders] = useState([]);
   const [profile, setProfile] = useState({
+    title: user?.title || '',
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',
+    email: user?.email || '',
+    companyName: user?.companyName || '',
     phone: user?.phone || '',
+    mobile: user?.mobile || '',
+    emailOptIn: user?.emailOptIn || false,
+    htmlEmail: user?.htmlEmail !== false,
     address: {
       line1: user?.address?.line1 || '',
       line2: user?.address?.line2 || '',
@@ -111,6 +270,7 @@ export function AccountPage() {
     try {
       const response = await api.post('/auth/change-password', passwords);
       setPasswordMessage(response.data?.message || 'Password updated.');
+      if (response.data?.token) loginUser(response.data.token, user);
       setPasswords({ currentPassword: '', newPassword: '' });
     } catch (error) {
       setPasswordError(error.response?.data?.message || 'Password could not be updated.');
@@ -133,9 +293,15 @@ export function AccountPage() {
   useEffect(() => {
     if (user) {
       setProfile({
+        title: user.title || '',
         firstName: user.firstName || '',
         lastName: user.lastName || '',
+        email: user.email || '',
+        companyName: user.companyName || '',
         phone: user.phone || '',
+        mobile: user.mobile || '',
+        emailOptIn: user.emailOptIn || false,
+        htmlEmail: user.htmlEmail !== false,
         address: {
           line1: user.address?.line1 || '',
           line2: user.address?.line2 || '',
@@ -180,9 +346,15 @@ export function AccountPage() {
         {profileError && <p role="alert" style={{ color: '#b71c1c' }}>{profileError}</p>}
         {profileMessage && <p role="status" style={{ color: '#1b5e20' }}>{profileMessage}</p>}
         <div className="ec-account-form-row">
+          <input placeholder="Title" value={profile.title} onChange={(event) => setProfile({ ...profile, title: event.target.value })} />
           <input required placeholder="First name" value={profile.firstName} onChange={(event) => setProfile({ ...profile, firstName: event.target.value })} />
           <input placeholder="Last name" value={profile.lastName} onChange={(event) => setProfile({ ...profile, lastName: event.target.value })} />
-          <input placeholder="Phone" value={profile.phone} onChange={(event) => setProfile({ ...profile, phone: event.target.value })} />
+          <input type="email" required placeholder="Email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
+        </div>
+        <div className="ec-account-form-row">
+          <input placeholder="Company" value={profile.companyName} onChange={(event) => setProfile({ ...profile, companyName: event.target.value })} />
+          <input placeholder="Telephone" value={profile.phone} onChange={(event) => setProfile({ ...profile, phone: event.target.value })} />
+          <input placeholder="Mobile" value={profile.mobile} onChange={(event) => setProfile({ ...profile, mobile: event.target.value })} />
         </div>
         <input placeholder="Address line 1" value={profile.address.line1} onChange={(event) => setProfile({ ...profile, address: { ...profile.address, line1: event.target.value } })} />
         <input placeholder="Address line 2" value={profile.address.line2} onChange={(event) => setProfile({ ...profile, address: { ...profile.address, line2: event.target.value } })} />
@@ -191,6 +363,11 @@ export function AccountPage() {
           <input placeholder="County" value={profile.address.county} onChange={(event) => setProfile({ ...profile, address: { ...profile.address, county: event.target.value } })} />
           <input placeholder="Postcode" value={profile.address.postcode} onChange={(event) => setProfile({ ...profile, address: { ...profile.address, postcode: event.target.value } })} />
         </div>
+        <div className="ec-account-form-row">
+          <input placeholder="Country" value={profile.address.country} onChange={(event) => setProfile({ ...profile, address: { ...profile.address, country: event.target.value } })} />
+        </div>
+        <label><input type="checkbox" checked={profile.emailOptIn} onChange={(event) => setProfile({ ...profile, emailOptIn: event.target.checked })} /> Receive email offers and updates</label>
+        <label><input type="checkbox" checked={profile.htmlEmail} onChange={(event) => setProfile({ ...profile, htmlEmail: event.target.checked })} /> Send emails in HTML format</label>
         <button type="submit" className="ec-btn-details">Save profile</button>
       </form>
 

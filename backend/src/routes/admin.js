@@ -3,7 +3,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import multer from 'multer';
-import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { requireAuth, requireAdmin, requireAdminPermission } from '../middleware/auth.js';
 import { hasValidImageSignature, isSupportedImageUpload } from '../utils/imageUpload.js';
 import { isCloudinaryConfigured, uploadCloudinaryBuffer } from '../services/cloudinaryStorage.js';
 import Product from '../models/Product.js';
@@ -14,11 +14,50 @@ import DocumentPage from '../models/DocumentPage.js';
 import Banner from '../models/Banner.js';
 import Review from '../models/Review.js';
 import User from '../models/User.js';
+import StoreSettings from '../models/StoreSettings.js';
 import { ContactMessage, NewsletterSubscriber } from '../models/Inquiry.js';
 import { isValidPassword } from '../utils/password.js';
+import {
+  ADMIN_ACTIONS,
+  ADMIN_MODULES,
+  normalizeAdminPermissions,
+  permissionsAreWithinGrantor
+} from '../utils/authRules.js';
 
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
+router.use((req, res, next) => {
+  const section = req.path.split('/')[1];
+  const modules = {
+    stats: 'dashboard',
+    settings: 'settings',
+    upload: 'filemanager',
+    products: 'products',
+    categories: 'categories',
+    orders: 'orders',
+    bookings: 'bookings',
+    docs: 'pages',
+    banners: 'banners',
+    reviews: 'reviews',
+    customers: 'customers',
+    inquiries: 'inquiries',
+    'newsletter-subscribers': 'newsletter',
+    users: 'administrators'
+  };
+  const moduleName = modules[section];
+  if (!moduleName) {
+    return res.status(404).json({ success: false, message: 'Admin module not found.' });
+  }
+  const action = {
+    GET: 'read',
+    POST: section === 'upload' ? 'write' : 'write',
+    PUT: 'edit',
+    PATCH: 'edit',
+    DELETE: 'delete'
+  }[req.method];
+  if (!action) return res.status(405).json({ success: false, message: 'Action not supported.' });
+  return requireAdminPermission(moduleName, action)(req, res, next);
+});
 const orderStatuses = ['Pending', 'Processing', 'Ready for Collection', 'Shipped', 'Completed', 'Cancelled'];
 const bookingStatuses = ['New', 'Confirmed', 'In Workshop', 'Completed', 'Cancelled'];
 const productFields = [
@@ -156,6 +195,30 @@ function slugify(value) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page';
 }
 
+function emptyAdminPermissions() {
+  return Object.fromEntries(ADMIN_MODULES.map((moduleName) => [
+    moduleName,
+    Object.fromEntries(ADMIN_ACTIONS.map((action) => [action, false]))
+  ]));
+}
+
+function adminPermissionsToObject(permissions) {
+  if (!permissions) {
+    return Object.fromEntries(ADMIN_MODULES.map((moduleName) => [
+      moduleName,
+      Object.fromEntries(ADMIN_ACTIONS.map((action) => [action, true]))
+    ]));
+  }
+  return Object.fromEntries(ADMIN_MODULES.map((moduleName) => {
+    const modulePermissions = permissions instanceof Map
+      ? permissions.get(moduleName)
+      : permissions[moduleName];
+    return [moduleName, Object.fromEntries(
+      ADMIN_ACTIONS.map((action) => [action, modulePermissions?.[action] === true])
+    )];
+  }));
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024, files: 1 },
@@ -180,7 +243,10 @@ function createUploadFilename(originalName) {
 
 router.get('/stats', async (req, res, next) => {
   try {
-    const [products, categories, orders, bookings, messages, pendingReviews, lowStock, subscribers, revenue] = await Promise.all([
+    const [
+      products, categories, orders, bookings, messages, pendingReviews, lowStock, subscribers, revenue,
+      pendingOrdersList, pendingReviewsList, lowStockList, topProducts
+    ] = await Promise.all([
       Product.countDocuments(),
       Category.countDocuments(),
       Order.countDocuments(),
@@ -198,13 +264,49 @@ router.get('/stats', async (req, res, next) => {
         }
       }),
       NewsletterSubscriber.countDocuments(),
-      Order.aggregate([{ $match: { status: { $ne: 'Cancelled' } } }, { $group: { _id: null, total: { $sum: '$total' } } }])
+      Order.aggregate([{ $match: { status: { $ne: 'Cancelled' } } }, { $group: { _id: null, total: { $sum: '$total' } } }]),
+      Order.find({ status: { $in: ['Pending', 'Processing'] } })
+        .select('orderNumber customer.firstName customer.lastName total status createdAt')
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean(),
+      Review.find({ approved: false })
+        .populate('productId', 'name legacyProductId')
+        .select('name title rating productId createdAt')
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean(),
+      Product.find({
+        disabled: false,
+        useStockLevel: true,
+        $expr: {
+          $lte: [
+            '$stockLevel',
+            { $cond: [{ $gt: ['$stockWarn', 0] }, '$stockWarn', 5] }
+          ]
+        }
+      })
+        .select('name productCode stockLevel legacyProductId')
+        .sort({ stockLevel: 1 })
+        .limit(15)
+        .lean(),
+      Product.find({ disabled: false, name: { $not: /^product$/i } })
+        .select('name productCode price salePrice popularity legacyProductId')
+        .sort({ popularity: -1 })
+        .limit(10)
+        .lean()
     ]);
     res.json({
       success: true,
       stats: {
         products, categories, orders, bookings, messages, pendingReviews, lowStock,
         subscribers, revenue: revenue[0]?.total || 0
+      },
+      dashboard: {
+        pendingOrdersList,
+        pendingReviewsList,
+        lowStockList,
+        topProducts
       }
     });
   } catch (err) {
@@ -675,8 +777,15 @@ router.delete('/newsletter-subscribers/:id', async (req, res, next) => {
 
 router.get('/users', async (req, res, next) => {
   try {
-    const users = await User.find({ role: 'admin' }).select('firstName lastName email phone role createdAt').sort({ createdAt: 1 }).lean();
-    res.json({ success: true, users });
+    const users = await User.find({ role: 'admin' })
+      .select('firstName lastName email phone username notes role isSuperAdmin permissions createdAt')
+      .sort({ createdAt: 1 })
+      .lean();
+    const safeUsers = users.map((user) => ({
+      ...user,
+      permissions: adminPermissionsToObject(user.permissions)
+    }));
+    res.json({ success: true, users: safeUsers });
   } catch (err) {
     next(err);
   }
@@ -684,27 +793,150 @@ router.get('/users', async (req, res, next) => {
 
 router.post('/users', async (req, res, next) => {
   try {
-    const { firstName, lastName = '', email, password } = req.body;
-    if (typeof firstName !== 'string' || !firstName.trim() || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ success: false, message: 'A first name and valid email are required.' });
+    const {
+      firstName,
+      lastName = '',
+      email,
+      username,
+      notes = '',
+      password,
+      isSuperAdmin = false
+    } = req.body;
+    const permissions = normalizeAdminPermissions(req.body.permissions);
+    if (
+      typeof firstName !== 'string' || !firstName.trim() ||
+      typeof lastName !== 'string' ||
+      typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      typeof username !== 'string' || !/^[a-zA-Z0-9._-]{3,32}$/.test(username)
+    ) {
+      return res.status(400).json({ success: false, message: 'A name, valid email, and username (3-32 letters, numbers, dots, underscores or hyphens) are required.' });
+    }
+    if (permissions === null || typeof notes !== 'string') {
+      return res.status(400).json({ success: false, message: 'Provide valid module permissions and notes.' });
+    }
+    if (typeof isSuperAdmin !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'Super-administrator status must be true or false.' });
+    }
+    if (isSuperAdmin && req.user.isSuperAdmin !== true) {
+      return res.status(403).json({ success: false, message: 'Only a super administrator can create another super administrator.' });
+    }
+    if (!permissionsAreWithinGrantor(permissions, req.user)) {
+      return res.status(403).json({ success: false, message: 'You cannot grant permissions you do not have.' });
     }
     if (!isValidPassword(password)) {
       return res.status(400).json({ success: false, message: 'Password must be at least 12 characters and no more than 72 bytes.' });
     }
     const normalizedEmail = email.trim().toLowerCase();
-    if (await User.exists({ email: normalizedEmail })) {
-      return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
+    const normalizedUsername = username.trim().toLowerCase();
+    if (await User.exists({ $or: [{ email: normalizedEmail }, { username: normalizedUsername }] })) {
+      return res.status(409).json({ success: false, message: 'An account with this email or username already exists.' });
     }
     const user = await User.create({
       firstName: firstName.trim(),
       lastName: String(lastName).trim(),
       email: normalizedEmail,
+      username: normalizedUsername,
+      notes: notes.trim(),
       password,
+      permissions,
+      isSuperAdmin,
       role: 'admin'
     });
     res.status(201).json({
       success: true,
-      user: { id: user._id, firstName: user.firstName, lastName: user.lastName, email: user.email, role: user.role }
+      user: {
+        id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        username: user.username,
+        role: user.role,
+        permissions: adminPermissionsToObject(user.permissions)
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/users/:id', async (req, res, next) => {
+  try {
+    if (String(req.user._id) === req.params.id) {
+      return res.status(400).json({ success: false, message: 'You cannot edit your own administrator permissions.' });
+    }
+    const user = await User.findOne({ _id: req.params.id, role: 'admin' });
+    if (!user) return res.status(404).json({ success: false, message: 'Admin user not found.' });
+    if (user.isSuperAdmin && !req.user.isSuperAdmin) {
+      return res.status(403).json({ success: false, message: 'Only a super administrator can modify another super administrator.' });
+    }
+
+    const updates = {};
+    for (const field of ['firstName', 'lastName', 'email', 'username', 'notes']) {
+      if (req.body[field] === undefined) continue;
+      if (typeof req.body[field] !== 'string') {
+        return res.status(400).json({ success: false, message: `${field} must be text.` });
+      }
+      updates[field] = req.body[field].trim();
+    }
+    if (updates.firstName !== undefined && !updates.firstName) {
+      return res.status(400).json({ success: false, message: 'First name is required.' });
+    }
+    if (updates.username !== undefined && !/^[a-zA-Z0-9._-]{3,32}$/.test(updates.username)) {
+      return res.status(400).json({ success: false, message: 'Username must be 3-32 letters, numbers, dots, underscores or hyphens.' });
+    }
+    if (updates.email !== undefined) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email)) {
+        return res.status(400).json({ success: false, message: 'Enter a valid administrator email address.' });
+      }
+      updates.email = updates.email.toLowerCase();
+      if (await User.exists({ _id: { $ne: user._id }, email: updates.email })) {
+        return res.status(409).json({ success: false, message: 'That email address is already in use.' });
+      }
+    }
+    if (updates.username) updates.username = updates.username.toLowerCase();
+    if (updates.username && await User.exists({ _id: { $ne: user._id }, username: updates.username })) {
+      return res.status(409).json({ success: false, message: 'That username is already in use.' });
+    }
+    if (req.body.permissions !== undefined) {
+      const permissions = normalizeAdminPermissions(req.body.permissions);
+      if (permissions === null) {
+        return res.status(400).json({ success: false, message: 'Provide valid module permissions.' });
+      }
+      if (!permissionsAreWithinGrantor(
+        permissions,
+        req.user,
+        adminPermissionsToObject(user.permissions)
+      )) {
+        return res.status(403).json({ success: false, message: 'You cannot grant permissions you do not have.' });
+      }
+      updates.permissions = permissions;
+    }
+    if (req.body.isSuperAdmin !== undefined) {
+      if (req.user.isSuperAdmin !== true || typeof req.body.isSuperAdmin !== 'boolean') {
+        return res.status(403).json({ success: false, message: 'Only a super administrator can change super-administrator status.' });
+      }
+      if (
+        user.isSuperAdmin && !req.body.isSuperAdmin &&
+        await User.countDocuments({ role: 'admin', isSuperAdmin: true }) <= 1
+      ) {
+        return res.status(409).json({ success: false, message: 'The last super administrator cannot be demoted.' });
+      }
+      updates.isSuperAdmin = req.body.isSuperAdmin;
+    }
+    Object.assign(user, updates);
+    await user.save();
+    res.json({
+      success: true,
+      user: {
+        id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        username: user.username,
+        role: user.role,
+        isSuperAdmin: user.isSuperAdmin,
+        permissions: adminPermissionsToObject(user.permissions)
+      }
     });
   } catch (err) {
     next(err);
@@ -718,11 +950,56 @@ router.delete('/users/:id', async (req, res, next) => {
     }
     const user = await User.findOne({ _id: req.params.id, role: 'admin' });
     if (!user) return res.status(404).json({ success: false, message: 'Admin user not found.' });
+    if (user.isSuperAdmin && !req.user.isSuperAdmin) {
+      return res.status(403).json({ success: false, message: 'Only a super administrator can remove another super administrator.' });
+    }
     if (await User.countDocuments({ role: 'admin' }) <= 1) {
       return res.status(409).json({ success: false, message: 'The last admin account cannot be removed.' });
     }
+    if (user.isSuperAdmin && await User.countDocuments({ role: 'admin', isSuperAdmin: true }) <= 1) {
+      return res.status(409).json({ success: false, message: 'The last super administrator cannot be removed.' });
+    }
     await user.deleteOne();
     res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Store Settings (General Configuration)
+const settingsFields = [
+  'storeName', 'siteTitle', 'email', 'phone', 'whatsapp', 'address',
+  'openingHoursMonSat', 'openingHoursSunHol', 'currencySymbol', 'lowStockWarnLevel', 'metaDescription'
+];
+
+router.get('/settings', async (req, res, next) => {
+  try {
+    let settings = await StoreSettings.findOne({ key: 'default' }).lean();
+    if (!settings) {
+      settings = (await StoreSettings.create({ key: 'default' })).toObject();
+    }
+    res.json({ success: true, settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/settings', async (req, res, next) => {
+  try {
+    const data = pickFields(req.body, settingsFields);
+    if (Object.hasOwn(data, 'lowStockWarnLevel')) {
+      const level = Number(data.lowStockWarnLevel);
+      if (!Number.isInteger(level) || level < 0) {
+        return res.status(400).json({ success: false, message: 'Low stock warning level must be 0 or greater.' });
+      }
+      data.lowStockWarnLevel = level;
+    }
+    const settings = await StoreSettings.findOneAndUpdate(
+      { key: 'default' },
+      { $set: data },
+      { new: true, upsert: true, runValidators: true }
+    );
+    res.json({ success: true, settings });
   } catch (err) {
     next(err);
   }

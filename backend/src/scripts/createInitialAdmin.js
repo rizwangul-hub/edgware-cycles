@@ -34,7 +34,8 @@ try {
       lastName: 'Admin',
       email,
       password,
-      role: 'admin'
+      role: 'admin',
+      isSuperAdmin: true
     });
     console.log('Initial admin account created.');
   }

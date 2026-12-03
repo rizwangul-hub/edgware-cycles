@@ -6,7 +6,14 @@ import CategoryPage from './pages/CategoryPage';
 import ProductPage from './pages/ProductPage';
 import SearchPage from './pages/SearchPage';
 import { CartPage, CheckoutPage } from './pages/CartCheckoutPage';
-import { AccountPage, LoginPage, RegisterPage } from './pages/AuthAccountPages';
+import {
+  AccountPage,
+  AdminLoginPage,
+  ForgotPasswordPage,
+  LoginPage,
+  RegisterPage,
+  ResetPasswordPage
+} from './pages/AuthAccountPages';
 import { ContactPage, DocumentPageView } from './pages/CmsContactPages';
 import AdminPage from './pages/AdminPage';
 import { setSeoMeta } from './utils/seo';
@@ -89,7 +96,10 @@ export default function App() {
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/page/:slug" element={<DocumentPageView />} />
           <Route path="/contact" element={<ContactPage />} />
