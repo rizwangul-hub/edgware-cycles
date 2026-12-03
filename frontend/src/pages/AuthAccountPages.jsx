@@ -9,6 +9,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [err, setErr] = useState('');
 
   const handleSubmit = async (e) => {
@@ -33,7 +34,10 @@ export function LoginPage() {
       <form onSubmit={handleSubmit} style={{ maxWidth: 380, marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {err && <div style={{ color: '#c62828', fontWeight: 'bold' }}>{err}</div>}
         <input required type="email" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
-        <input required type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+          <input required type={showPassword ? 'text' : 'password'} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} style={{ width: '100%', padding: '9px 38px 9px 9px', border: '1px solid #ccc', borderRadius: 4 }} />
+          <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} style={{ position: 'absolute', right: 8, background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, padding: 2 }}>{showPassword ? '🙈' : '👁️'}</button>
+        </div>
         <button type="submit" className="ec-btn-details" style={{ padding: 10, fontSize: 14 }}>Login</button>
         <Link to="/forgot-password" style={{ color: '#005f62', textDecoration: 'underline', fontSize: 12 }}>Forgot your password?</Link>
         <p style={{ fontSize: 12 }}>
@@ -52,6 +56,7 @@ export function AdminLoginPage() {
   const navigate = useNavigate();
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [err, setErr] = useState('');
 
   const handleSubmit = async (event) => {
@@ -72,7 +77,10 @@ export function AdminLoginPage() {
       <form onSubmit={handleSubmit} style={{ maxWidth: 380, marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {err && <div role="alert" style={{ color: '#c62828', fontWeight: 'bold' }}>{err}</div>}
         <input required autoComplete="username" placeholder="Username or email" value={usernameOrEmail} onChange={(event) => setUsernameOrEmail(event.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
-        <input required type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} style={{ padding: 9, border: '1px solid #ccc', borderRadius: 4 }} />
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+          <input required type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} style={{ width: '100%', padding: '9px 38px 9px 9px', border: '1px solid #ccc', borderRadius: 4 }} />
+          <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} style={{ position: 'absolute', right: 8, background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, padding: 2 }}>{showPassword ? '🙈' : '👁️'}</button>
+        </div>
         <button type="submit" className="ec-btn-details" style={{ padding: 10, fontSize: 14 }}>Login</button>
         <Link to="/forgot-password" style={{ color: '#005f62', textDecoration: 'underline', fontSize: 12 }}>Forgot your password?</Link>
         <Link to="/login" style={{ color: '#005f62', textDecoration: 'underline', fontSize: 12 }}>Customer login</Link>

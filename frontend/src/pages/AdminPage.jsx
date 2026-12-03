@@ -96,6 +96,7 @@ export default function AdminPage() {
   // Login state for direct /admin login matching CubeCart admin.php
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPass, setLoginPass] = useState('');
+  const [showLoginPass, setShowLoginPass] = useState(false);
   const [loginErr, setLoginErr] = useState('');
 
   // Data stores
@@ -260,7 +261,7 @@ export default function AdminPage() {
               <tr>
                 <td className="cc-td-even"><strong>Password:</strong></td>
                 <td className="cc-td-even">
-                  <input type="password" required className="cc-textbox" style={{ width: '100%' }} value={loginPass} onChange={(e) => setLoginPass(e.target.value)} />
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}><input type={showLoginPass ? 'text' : 'password'} required className="cc-textbox" style={{ width: '100%', paddingRight: 28 }} value={loginPass} onChange={(e) => setLoginPass(e.target.value)} /><button type="button" onClick={() => setShowLoginPass((v) => !v)} aria-label={showLoginPass ? 'Hide password' : 'Show password'} style={{ position: 'absolute', right: 4, background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, padding: 2 }}>{showLoginPass ? '🙈' : '👁️'}</button></div>
                 </td>
               </tr>
               <tr>

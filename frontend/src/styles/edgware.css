@@ -1173,6 +1173,12 @@ body {
   .ec-signin {
     justify-content: center;
     flex-wrap: wrap;
+    position: relative;
+    z-index: 20;
+  }
+  .ec-signin a, .ec-signin button {
+    padding: 6px 8px;
+    display: inline-block;
   }
   .ec-product-list-row {
     display: grid !important;
