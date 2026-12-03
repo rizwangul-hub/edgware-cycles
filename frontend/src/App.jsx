@@ -49,7 +49,8 @@ function LegacyRouteResolver() {
   const params = new URLSearchParams(search);
 
   const action = params.get('_a');
-  if (pathname.endsWith('/index.php') && action) {
+  if (pathname.endsWith('/index.php')) {
+    if (!action) return <HomePage />;
     if (action === 'viewProd' && params.get('productId')) {
       return <ProductPage legacyId={params.get('productId')} />;
     }
@@ -61,9 +62,12 @@ function LegacyRouteResolver() {
     if (action === 'viewDoc' && params.get('docId')) {
       return <DocumentPageView legacyDocId={params.get('docId')} />;
     }
-    if (action === 'contactus') {
-      return <ContactPage />;
-    }
+    if (action === 'contactus' || action === 'viewmap') return <ContactPage />;
+    if (action === 'cart') return <CartPage />;
+    if (action === 'login') return <LoginPage />;
+    if (action === 'reg') return <RegisterPage />;
+    if (action === 'forgotPass') return <ForgotPasswordPage />;
+    if (action === 'giftCert') return <SearchPage specialOnly />;
   }
 
   const prodMatch = pathname.match(/\/(?:prod|tell)_(\d+)(?:\.[a-z]+)?$/i);
