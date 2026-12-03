@@ -1,0 +1,5 @@
+User-agent: *
+Disallow:
+Disallow: /*/?*
+Disallow: /*/*/?*
+Sitemap: https://edgwarecycles.co.uk/sitemap.xml

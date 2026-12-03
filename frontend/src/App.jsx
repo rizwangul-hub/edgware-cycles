@@ -61,9 +61,12 @@ function LegacyRouteResolver() {
     if (action === 'viewDoc' && params.get('docId')) {
       return <DocumentPageView legacyDocId={params.get('docId')} />;
     }
+    if (action === 'contactus') {
+      return <ContactPage />;
+    }
   }
 
-  const prodMatch = pathname.match(/\/prod_(\d+)(?:\.[a-z]+)?$/i);
+  const prodMatch = pathname.match(/\/(?:prod|tell)_(\d+)(?:\.[a-z]+)?$/i);
   if (prodMatch) return <ProductPage legacyId={prodMatch[1]} />;
 
   const catMatch = pathname.match(/\/cat_(\d+)(?:\.[a-z]+)?$/i);
