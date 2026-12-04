@@ -9,8 +9,9 @@ export default function HomePage() {
   const { homeData } = useStore();
   useEffect(() => {
     setSeoMeta({
-      title: 'Edgware Cycles | Bikes, Parts, Accessories & Repairs',
-      description: 'Shop new and used bikes, bicycle parts and accessories, and book cycle repairs at Edgware Cycles.',
+      title: 'Used bike | Cycle Service | Bike Repair | Edgware Cycles - Edgware Cycles',
+      description: 'Edgware Cycles a name of trusted brand providing best bike repair services. Also deals in brand new bikes and second hand bicycles at Edgware Cycles',
+      keywords: 'edgware cycle, cycle repairs, new bike, bike mechanic, bicycle handyman, buy new cycle, new bike, 2nd hand bike, second-hand bike, HS bike, Hs ebike,',
       canonicalPath: '/'
     });
   }, []);
