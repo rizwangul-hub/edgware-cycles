@@ -17,6 +17,9 @@ import User from '../models/User.js';
 import StoreSettings from '../models/StoreSettings.js';
 import { ContactMessage, NewsletterSubscriber } from '../models/Inquiry.js';
 import { isValidPassword } from '../utils/password.js';
+import WhatsAppOutbox from '../models/WhatsAppOutbox.js';
+import { kickWhatsApp, maskNumber, resolveWhatsApp } from '../services/whatsapp.js';
+import { beginLink, linkStatus, unlink } from '../services/whatsappLink.js';
 import {
   ADMIN_ACTIONS,
   ADMIN_MODULES,
@@ -42,7 +45,9 @@ router.use((req, res, next) => {
     customers: 'customers',
     inquiries: 'inquiries',
     'newsletter-subscribers': 'newsletter',
-    users: 'administrators'
+    users: 'administrators',
+    'whatsapp-link': 'settings',
+    'whatsapp-outbox': 'orders'
   };
   const moduleName = modules[section];
   if (!moduleName) {
@@ -1000,6 +1005,63 @@ router.put('/settings', async (req, res, next) => {
       { new: true, upsert: true, runValidators: true }
     );
     res.json({ success: true, settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// WhatsApp linked by QR code: status and QR picture, connect, unlink (settings permission),
+// and the log of messages sent to the shop (orders permission).
+router.get('/whatsapp-link', async (req, res, next) => {
+  try {
+    const { live, mode, shopNumber } = resolveWhatsApp();
+    res.json({ success: true, link: await linkStatus(), live, mode, sendsTo: maskNumber(shopNumber) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/whatsapp-link/connect', async (req, res) => {
+  try {
+    await beginLink();
+    // Give WhatsApp a moment to hand out the first QR code.
+    await new Promise((r) => setTimeout(r, 2500));
+    res.json({ success: true, link: await linkStatus() });
+  } catch (err) {
+    res.status(503).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/whatsapp-link/unlink', async (req, res, next) => {
+  try {
+    res.json({ success: true, link: await unlink() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/whatsapp-outbox', async (req, res, next) => {
+  try {
+    const messages = await WhatsAppOutbox.find({}).sort({ createdAt: -1 }).limit(100)
+      .select('kind reference preview status attempts lastError sentAt deliveredTo createdAt').lean();
+    res.json({ success: true, messages });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/whatsapp-outbox/:id/retry', async (req, res, next) => {
+  try {
+    if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(404).json({ success: false, message: 'Message not found.' });
+    if (resolveWhatsApp().mode === 'preview') return res.status(409).json({ success: false, message: 'No WhatsApp number is linked yet, so nothing can be sent.' });
+    const message = await WhatsAppOutbox.findOneAndUpdate(
+      { _id: req.params.id, status: { $in: ['failed', 'dead', 'preview'] } },
+      { $set: { status: 'pending', nextAttemptAt: new Date(), attempts: 0, lastError: '' } },
+      { new: true }
+    );
+    if (!message) return res.status(404).json({ success: false, message: 'Message not found or already being sent.' });
+    kickWhatsApp();
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }

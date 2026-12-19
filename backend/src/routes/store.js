@@ -6,6 +6,7 @@ import Banner from '../models/Banner.js';
 import Review from '../models/Review.js';
 import ServiceBooking from '../models/ServiceBooking.js';
 import { ContactMessage, NewsletterSubscriber } from '../models/Inquiry.js';
+import { notifyShop, queueBookingWhatsApp } from '../services/whatsapp.js';
 import { isPlaceholderProductName, LEGACY_CATEGORY_ALIASES, parsePagination } from '../utils/catalogRules.js';
 
 const router = express.Router();
@@ -405,6 +406,7 @@ router.post('/service-booking', async (req, res, next) => {
       preferredDate,
       notes
     });
+    notifyShop(queueBookingWhatsApp, booking);
     res.status(201).json({ success: true, booking });
   } catch (err) {
     next(err);

@@ -2,6 +2,7 @@ import express from 'express';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import { requireAuth } from '../middleware/auth.js';
+import { notifyShop, queueOrderWhatsApp } from '../services/whatsapp.js';
 
 const router = express.Router();
 
@@ -53,6 +54,7 @@ router.post('/', async (req, res, next) => {
       notes
     });
 
+    notifyShop(queueOrderWhatsApp, order);
     res.status(201).json({ success: true, order });
   } catch (err) {
     next(err);

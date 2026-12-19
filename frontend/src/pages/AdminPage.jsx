@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, assetUrl } from '../services/api';
 import { useStore } from '../context/StoreContext';
+import WhatsAppSection from '../components/admin/WhatsAppSection';
 import '../styles/admin.css';
 
 const emptyProduct = {
@@ -167,7 +168,8 @@ export default function AdminPage() {
     subscribers: 'newsletter',
     pages: 'pages',
     stats: 'dashboard',
-    users: 'administrators'
+    users: 'administrators',
+    whatsapp: 'settings'
   };
 
   const loadAll = async (pageOverride = prodPage, searchOverride = prodSearch) => {
@@ -618,6 +620,7 @@ export default function AdminPage() {
             {can('orders') && <li><button className={`cc-nav-link ${section === 'orders' ? 'active' : ''}`} onClick={() => switchSection('orders')}>Orders ({orders.length})</button></li>}
             {can('customers') && <li><button className={`cc-nav-link ${section === 'customers' ? 'active' : ''}`} onClick={() => switchSection('customers')}>View Customers ({customers.length})</button></li>}
             {can('bookings') && <li><button className={`cc-nav-link ${section === 'bookings' ? 'active' : ''}`} onClick={() => switchSection('bookings')}>Service Bookings ({bookings.length})</button></li>}
+            {can('settings') && <li><button className={`cc-nav-link ${section === 'whatsapp' ? 'active' : ''}`} onClick={() => switchSection('whatsapp', 'read')}>WhatsApp</button></li>}
             {can('inquiries') && <li>
               <button className={`cc-nav-link ${section === 'inquiries' ? 'active' : ''}`} onClick={() => switchSection('inquiries')}>
                 <span>Contact Enquiries</span>
@@ -1290,6 +1293,10 @@ export default function AdminPage() {
                   </tbody>
                 </table>
               </>
+            )}
+
+            {section === 'whatsapp' && (
+              <WhatsAppSection canConnect={can('settings')} canSeeLog={can('orders')} canRetry={can('orders', 'write')} showMsg={showMsg} />
             )}
 
             {/* 9. PRODUCT REVIEWS */}
