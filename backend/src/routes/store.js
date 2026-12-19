@@ -91,6 +91,22 @@ router.get('/home', async (req, res, next) => {
   }
 });
 
+// GET /api/store/picture/banner - always leads to the first homepage banner set in the admin right now,
+// so the page HTML can start downloading it before the shop script and data have arrived.
+router.get('/picture/banner', async (req, res, next) => {
+  try {
+    const banner = await Banner.findOne({ active: true, image: { $nin: [null, ''] } })
+      .sort({ priority: 1, _id: 1 }).select('image').lean();
+    res.set('Cache-Control', 'no-cache');
+    const p = banner?.image;
+    if (!p) return res.sendStatus(404);
+    if (/^https?:\/\//i.test(p)) return res.redirect(302, p);
+    return res.redirect(302, p.startsWith('/images') ? p : `/images/uploads/${p.replace(/^\/+/, '')}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/store/categories/:idOrSlug
 router.get('/categories/:idOrSlug', async (req, res, next) => {
   try {

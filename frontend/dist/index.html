@@ -6,6 +6,21 @@
     <title>Used bike | Cycle Service | Bike Repair | Edgware Cycles - Edgware Cycles</title>
     <meta name="description" content="Edgware Cycles a name of trusted brand providing best bike repair services. Also deals in brand new bikes and second hand bicycles at Edgware Cycles" />
     <meta name="keywords" content="edgware cycle, cycle repairs, new bike, bike mechanic, bicycle handyman, buy new cycle, new bike, 2nd hand bike, second-hand bike, HS bike, Hs ebike," />
+    <link rel="preconnect" href="https://api.edgwarecycles.co.uk" />
+    <link rel="preconnect" href="https://api.edgwarecycles.co.uk" crossorigin />
+    <!-- Homepage: ask for the shop data and the first banner at once, while the main script is still downloading. -->
+    <script>
+      (function () {
+        var api = 'https://api.edgwarecycles.co.uk'.replace(/\/$/, '');
+        var home = location.pathname === '/' || (/^\/index\.php$/i.test(location.pathname) && !/[?&]_a=/i.test(location.search));
+        if (!home) return;
+        window.__homeP = fetch(api + '/api/store/home').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+        var l = document.createElement('link');
+        l.rel = 'preload'; l.as = 'image'; l.href = api + '/api/store/picture/banner';
+        l.setAttribute('fetchpriority', 'high');
+        document.head.appendChild(l);
+      })();
+    </script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Edgware Cycles" />
     <meta property="og:title" content="Used bike | Cycle Service | Bike Repair | Edgware Cycles - Edgware Cycles" />
@@ -27,11 +42,11 @@
         }
       }
     </script>
-    <script type="module" crossorigin src="/assets/index-BQy6DG4E.js"></script>
+    <script type="module" crossorigin src="/assets/index-DvwNeZeQ.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-CKp1PQtj.css">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
     <!--Start of Tawk.to Script-->
     <script type="text/javascript">
       var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();

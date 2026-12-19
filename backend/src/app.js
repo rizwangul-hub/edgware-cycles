@@ -13,6 +13,7 @@ import Category from './models/Category.js';
 import Product from './models/Product.js';
 import DocumentPage from './models/DocumentPage.js';
 import { getCloudinaryUrlForLegacyPath, isCloudinaryConfigured } from './services/cloudinaryStorage.js';
+import { IMAGE_CACHE_CONTROL, imageFiles, sendImage } from './utils/imageOptimizer.js';
 
 const app = express();
 
@@ -65,13 +66,16 @@ app.get('/images/uploads/*', (req, res, next) => {
 });
 
 // Serve local images when durable object storage is not configured.
-app.use('/images', express.static(path.resolve(process.cwd(), 'public/images')));
+app.use('/images', imageFiles(path.resolve(process.cwd(), 'public/images')));
+app.use('/images', express.static(path.resolve(process.cwd(), 'public/images'), {
+  setHeaders: (res) => res.set('Cache-Control', IMAGE_CACHE_CONTROL)
+}));
 app.get('/images/uploads/*', (req, res, next) => {
   const filename = path.basename(req.path).toLowerCase();
   let found = imageIndex.get(filename);
   if (!found) found = imageIndex.get(`thumb_${filename}`);
   if (!found) found = imageIndex.get(`tiny_${filename}`);
-  if (found) return res.sendFile(found);
+  if (found) return sendImage(req, res, found).catch(next);
   return res.sendStatus(404);
 });
 

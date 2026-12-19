@@ -28,12 +28,16 @@ export function StoreProvider({ children }) {
   }, [cart]);
 
   useEffect(() => {
-    api.get('/store/home')
-      .then((res) => {
-        if (res.data?.success) {
-          setHomeData(res.data);
+    // index.html may already have asked for this while the script was downloading.
+    const early = window.__homeP;
+    window.__homeP = null;
+    const loadHome = () => api.get('/store/home').then((res) => res.data);
+    (early ? early.then((data) => (data?.success ? data : loadHome())) : loadHome())
+      .then((data) => {
+        if (data?.success) {
+          setHomeData(data);
           try {
-            localStorage.setItem('edgware_home_cache', JSON.stringify(res.data));
+            localStorage.setItem('edgware_home_cache', JSON.stringify(data));
           } catch {}
         }
       })

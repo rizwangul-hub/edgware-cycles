@@ -27,6 +27,7 @@
     "mongoose": "^8.12.1",
     "morgan": "^1.10.0",
     "multer": "^2.5.0",
-    "nodemailer": "^10.6.2"
+    "nodemailer": "^10.6.2",
+    "sharp": "^0.34.5"
   }
 }

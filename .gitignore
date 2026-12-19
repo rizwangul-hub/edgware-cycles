@@ -18,3 +18,5 @@ g# Secrets and local environment configuration
 # Local deploy archives and legacy uploads
 deploy-zips/
 backend/public/images/uploads/
+
+backend/tmp/
