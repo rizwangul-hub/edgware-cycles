@@ -4,48 +4,64 @@ import { useStore } from '../context/StoreContext';
 import { api, assetUrl, stripHtml } from '../services/api';
 import ServiceBookingModal from './ServiceBookingModal';
 
-/** Auto-advancing hero banner slider — matches live edgwarecycles.co.uk */
+/** Auto-advancing hero banner slider — keeps all slides mounted so images preload and never flash blank */
 function HeroSlider({ banners }) {
   const [current, setCurrent] = useState(0);
   const timerRef = useRef(null);
 
   useEffect(() => {
-    if (!banners || banners.length === 0) return;
+    if (!banners || banners.length <= 1) return;
     timerRef.current = setInterval(() => {
       setCurrent((prev) => (prev + 1) % banners.length);
-    }, 2000); // changes every 2 seconds
+    }, 3500);
     return () => clearInterval(timerRef.current);
   }, [banners]);
 
   if (!banners || banners.length === 0) {
     return (
-      <div className="ec-hero-slider" style={{ height: 308, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="ec-hero-slider" style={{ height: 308, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5' }}>
         <span style={{ color: '#888', fontSize: 14 }}>Loading banners…</span>
       </div>
     );
   }
 
-  const banner = banners[current];
-  const imgSrc = banner.image ? assetUrl(banner.image) : null;
+  const safeIndex = current % banners.length;
 
   return (
     <div className="ec-hero-slider" style={{ height: 308, position: 'relative', overflow: 'hidden' }}>
-      {imgSrc && (
-        <img
-          key={current}
-          src={imgSrc}
-          alt={banner.title || 'Banner'}
-          style={{ width: '100%', height: 308, objectFit: 'cover', display: 'block' }}
-          onError={(e) => { e.currentTarget.style.display = 'none'; }}
-        />
-      )}
+      {banners.map((banner, i) => {
+        const imgSrc = banner.image ? assetUrl(banner.image) : null;
+        if (!imgSrc) return null;
+        const active = i === safeIndex;
+        return (
+          <img
+            key={banner._id || i}
+            src={imgSrc}
+            alt={banner.title || 'Banner'}
+            loading={i === 0 ? 'eager' : 'lazy'}
+            fetchPriority={i === 0 ? 'high' : 'auto'}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: 308,
+              objectFit: 'cover',
+              display: 'block',
+              opacity: active ? 1 : 0,
+              transition: 'opacity 0.35s ease',
+              pointerEvents: active ? 'auto' : 'none'
+            }}
+            onError={(e) => { e.currentTarget.style.opacity = '0'; }}
+          />
+        );
+      })}
       {/* Dot indicators */}
-      <div className="ec-hero-dots">
+      <div className="ec-hero-dots" style={{ zIndex: 2 }}>
         {banners.map((_, i) => (
           <span
             key={i}
             onClick={() => setCurrent(i)}
-            className={`ec-hero-dot ${i === current ? 'active' : ''}`}
+            className={`ec-hero-dot ${i === safeIndex ? 'active' : ''}`}
           />
         ))}
       </div>

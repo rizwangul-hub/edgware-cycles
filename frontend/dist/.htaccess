@@ -1,10 +1,143 @@
 Options -Indexes
 DirectoryIndex index.html
 
+# Keep the staging copy (new.*) out of Google so it never competes with the live site.
+# This switches itself off once the site is served on edgwarecycles.co.uk.
+<IfModule mod_setenvif.c>
+  SetEnvIfNoCase Host "^new\." EC_STAGING=1
+</IfModule>
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex" env=EC_STAGING
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  # BEGIN legacy-redirects
+  # Legacy pages with no live equivalent -> nearest parent category (generated; do not edit)
+  RewriteRule ^(?:.*/)?cat_6\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_7\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_11\.html$ /parts/cat_171.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_14\.html$ /parts/cat_171.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_17\.html$ /parts/cat_171.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_18\.html$ /parts/cat_171.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_26\.html$ /parts/cat_171.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_31\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_88\.html$ /our-bicycle/secondhand-bicycles/cat_172.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_90\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_96\.html$ /our-bicycle/secondhand-bicycles/cat_172.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_98\.html$ /our-bicycle/secondhand-bicycles/cat_172.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_159\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_160\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_162\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_177\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_181\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_186\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_187\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_188\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_189\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_217\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_220\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_221\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_222\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_223\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_225\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_227\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_240\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_241\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?cat_247\.html$ / [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_171\.html$ /our-bicycle/probike/cat_174.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_242\.html$ /our-bicycle/secondhand-bicycles/single-speed-bikes/cat_55.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_248\.html$ /mountain-bikes/man-39-s-mountain-bikes/cat_106.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_255\.html$ /our-bicycle/secondhand-bicycles/straight-bar-road-bikes/cat_57.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_451\.html$ /our-bicycle/secondhand-bicycles/bmx/cat_154.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_452\.html$ /our-bicycle/secondhand-bicycles/bmx/cat_154.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_461\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_462\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_463\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_466\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_468\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_469\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_473\.html$ /our-bicycle/secondhand-bicycles/bmx/cat_154.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_488\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_491\.html$ /accessories/saddles/cat_60.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_493\.html$ /accessories/saddles/cat_60.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_512\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_519\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_520\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_521\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_524\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_525\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_526\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_540\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_541\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_542\.html$ /accessories/locks/cat_85.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_543\.html$ /accessories/locks/cat_85.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_545\.html$ /accessories/lights/cat_86.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_549\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_552\.html$ /our-bicycle/probike/cat_174.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_569\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_571\.html$ /our-bicycle/probike/cat_174.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_572\.html$ /our-bicycle/probike/cat_174.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_573\.html$ /our-bicycle/probike/cat_174.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_574\.html$ /our-bicycle/dawes/cat_158.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_581\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_587\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_588\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_591\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_594\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_605\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_609\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_664\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_704\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_709\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_715\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_716\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_717\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_718\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_719\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_724\.html$ /our-bicycle/secondhand-bicycles/kids-bikes/cat_153.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_727\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_733\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_734\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_736\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_737\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_738\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_739\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_740\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_748\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_750\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_752\.html$ /our-bicycle/secondhand-bicycles/racing-bikes/cat_82.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_765\.html$ /our-bicycle/probike/cat_174.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_766\.html$ /our-bicycle/probike/cat_174.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_767\.html$ /our-bicycle/probike/cat_174.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_768\.html$ /our-bicycle/probike/cat_174.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_769\.html$ /our-bicycle/secondhand-bicycles/hybrid-bikes/cat_95.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_777\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  RewriteRule ^(?:.*/)?prod_778\.html$ /our-bicycle/cat_45.html [R=301,L,NE]
+  # END legacy-redirects
+
+  # Legacy query-string URLs -> pre-rendered pages
+  RewriteCond %{QUERY_STRING} (^|&)_a=viewProd(&|$)
+  RewriteCond %{QUERY_STRING} (^|&)productId=(\d+)
+  RewriteRule ^index\.php$ /prod_%2.html? [R=301,L]
+  RewriteCond %{QUERY_STRING} (^|&)_a=viewCat(&|$)
+  RewriteCond %{QUERY_STRING} (^|&)catId=(\d+)
+  RewriteRule ^index\.php$ /cat_%2.html? [R=301,L]
+  RewriteCond %{QUERY_STRING} (^|&)_a=viewDoc(&|$)
+  RewriteCond %{QUERY_STRING} (^|&)docId=(\d+)
+  RewriteRule ^index\.php$ /info_%2.html? [R=301,L]
+
+  # Old "tell a friend" pages -> the product page
+  RewriteRule ^(?:.*/)?tell_(\d+)\.html$ /prod_$1.html [R=301,L]
+
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
+
+  # Legacy nested URLs (e.g. /our-bicycle/probike/cat_174.html) -> pre-rendered page
+  RewriteCond %{DOCUMENT_ROOT}/$1 -f
+  RewriteRule ^(?:.*/)?((?:prod|cat|info)_\d+\.html)$ /$1 [L]
+
   RewriteRule ^ index.html [L]
 </IfModule>

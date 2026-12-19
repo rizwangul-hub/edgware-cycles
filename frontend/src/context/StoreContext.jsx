@@ -4,7 +4,14 @@ import { api } from '../services/api';
 const StoreContext = createContext(null);
 
 export function StoreProvider({ children }) {
-  const [homeData, setHomeData] = useState(null);
+  const [homeData, setHomeData] = useState(() => {
+    try {
+      const cached = localStorage.getItem('edgware_home_cache');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
   const [cart, setCart] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('edgware_cart') || '[]');
@@ -23,9 +30,16 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     api.get('/store/home')
       .then((res) => {
-        if (res.data?.success) setHomeData(res.data);
+        if (res.data?.success) {
+          setHomeData(res.data);
+          try {
+            localStorage.setItem('edgware_home_cache', JSON.stringify(res.data));
+          } catch {}
+        }
       })
-      .catch(() => setStoreError('Some shop information could not be loaded. Please refresh the page.'));
+      .catch(() => {
+        setStoreError((prev) => prev || 'Some shop information could not be loaded. Please refresh the page.');
+      });
 
     const token = localStorage.getItem('edgware_token');
     if (token) {
