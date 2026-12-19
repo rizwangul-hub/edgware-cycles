@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { api, assetUrl, stripHtml } from '../services/api';
-import { setSeoMeta } from '../utils/seo';
+import { legacyTitle, setSeoMeta } from '../utils/seo';
 
 export default function CategoryPage({ legacyId }) {
   const { id } = useParams();
@@ -38,7 +38,7 @@ export default function CategoryPage({ legacyId }) {
         if (res.data?.category) {
           const c = res.data.category;
           setSeoMeta({
-            title: `${c.metaTitle || c.name} | Edgware Cycles`,
+            title: legacyTitle(c.metaTitle || c.name),
             description: c.metaDesc || c.name,
             canonicalPath: c.legacyCatId ? `/cat_${c.legacyCatId}.html` : `/category/${c.slug}`
           });

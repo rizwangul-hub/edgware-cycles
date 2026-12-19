@@ -49,6 +49,16 @@ Use the React frontend on the main domain and the Express API on an HTTPS subdom
    ```
 
    `VITE_API_URL` is included in the public browser bundle; it is an API origin, not a secret.
+   **Always** follow the build with the SEO pre-render (from `backend/`, with `MONGODB_URI` in `backend/.env`).
+   `npm run build` empties `dist/`, so skipping this step deletes every SEO page:
+
+   ```powershell
+   npm run seo:prerender
+   ```
+
+   It writes one static page per live product/category/info page with the exact legacy title,
+   description and keywords, a canonical URL on `https://edgwarecycles.co.uk`, `sitemap.xml`, and
+   301 redirects for legacy pages that no longer exist. See "SEO preservation" below.
 2. Upload the **contents** of `frontend/dist/` to the main site's HAW document root (for example, `public_html/`). The `frontend/public/.htaccess` file provides the React route fallback; confirm it is present in `dist/` and uploaded so direct product/category URLs work.
 3. In IONOS DNS, point the main domain and any `www` hostname to the DNS target HAW provides. Point the API subdomain to HAW's supplied API target. Enable/verify SSL for both hostnames before using them in the frontend build.
 4. Test the API health route, homepage/catalogue, login, admin API authorization, product images, and direct navigation to a nested React route. Do not announce production until the site and API are verified against the intended Atlas database.
@@ -104,6 +114,26 @@ The SQL importer no longer creates an administrator. To create one explicitly, s
 The importer reads `SQL_BACKUP_PATH` from `backend/.env` (or its documented default path). From `backend/`, run `npm run import:sql` first. This is a read-only dry run: it reports source row counts and does not connect to MongoDB. After verifying the SQL backup and taking a restorable MongoDB backup, run `npm run import:sql -- --apply --replace-existing-data`. Both flags are required; this deletes and recreates the imported categories, products, pages, banners, and reviews. Valid registered customers and administrators are merged without overwriting existing MERN accounts; guest checkout records are excluded. Their legacy salted MD5 password hashes are retained only for login-time verification and upgraded to bcrypt after a successful login. Conflicting or invalid accounts are reported as skipped. Customer/order history and orders are not imported.
 
 Checkout/payment choices remain display-only. Do not configure or advertise payment processing, and do not treat an order or payment as completed through this site.
+
+## SEO preservation
+
+The legacy site's URLs are nested (for example `/our-bicycle/probike/cat_174.html`). Google has those
+URLs indexed, so the new site keeps every one of them working:
+
+- `backend/src/seo/legacy-seo.json` is a snapshot of the title, description, keywords and indexed URL of
+  every legacy page. `npm run seo:capture` (from `backend/`) re-reads it from the old site; run it only
+  while the old PHP site is still live, and only if its SEO text changed. An SEO field edited in the new
+  admin takes priority over the snapshot.
+- `frontend/public/.htaccess` serves the pre-rendered page for any nested legacy URL, 301-redirects
+  old `index.php?_a=view…` and `tell_N.html` links, and sends `X-Robots-Tag: noindex` on any `new.*`
+  host so the staging copy never competes with the live site. That header switches off automatically
+  on `edgwarecycles.co.uk`.
+- Canonical URLs always use `https://edgwarecycles.co.uk` (override with `SEO_SITE_URL` for the
+  pre-render and `VITE_SITE_URL` for the build).
+
+At cutover: point `edgwarecycles.co.uk` at the new document root without changing any URL, add
+`edgwarecycles.co.uk` to `CORS_ORIGINS`, submit `https://edgwarecycles.co.uk/sitemap.xml` in Google
+Search Console, and watch its Pages and Crawl reports for 404s during the first weeks.
 
 ## Before launch
 

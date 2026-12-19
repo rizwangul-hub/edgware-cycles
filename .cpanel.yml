@@ -4,6 +4,7 @@ deployment:
     - export BACKEND_PATH=/home/leabridg/api.edgwarecycles.co.uk
     - export FRONTEND_PATH=/home/leabridg/new.edgwarecycles.co.uk
     - /bin/cp -rf backend/loader.cjs backend/package.json backend/package-lock.json backend/src $BACKEND_PATH/
+    - /bin/rm -rf $FRONTEND_PATH/product $FRONTEND_PATH/page
     - /bin/cp -rf frontend/dist/* $FRONTEND_PATH/
     - /bin/cp -f frontend/dist/.htaccess $FRONTEND_PATH/
     - /bin/mkdir -p $BACKEND_PATH/tmp

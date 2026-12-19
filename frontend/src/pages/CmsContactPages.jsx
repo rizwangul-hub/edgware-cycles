@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { api, API_BASE, assetUrl } from '../services/api';
-import { setSeoMeta } from '../utils/seo';
+import { legacyTitle, setSeoMeta } from '../utils/seo';
 
 export function DocumentPageView({ legacyDocId }) {
   const { slug } = useParams();
@@ -18,7 +18,7 @@ export function DocumentPageView({ legacyDocId }) {
         setDoc(d);
         if (d) {
           setSeoMeta({
-            title: `${d.metaTitle || d.title} | Edgware Cycles`,
+            title: legacyTitle(d.metaTitle || d.title),
             description: d.metaDesc || d.title,
             canonicalPath: d.legacyDocId ? `/info_${d.legacyDocId}.html` : `/page/${d.slug}`
           });

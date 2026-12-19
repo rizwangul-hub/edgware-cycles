@@ -11,6 +11,8 @@
     "images:migrate-cloudinary": "node src/scripts/migrateImagesToCloudinary.js",
     "admin:create": "node src/scripts/createInitialAdmin.js",
     "admin:reset-password": "node src/scripts/resetAdminPassword.js",
+    "seo:capture": "node src/scripts/captureLegacySeo.js",
+    "seo:prerender": "node src/scripts/prerenderStatic.js",
     "test": "node --test"
   },
   "dependencies": {

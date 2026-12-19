@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { api, assetUrl } from '../services/api';
 import { useStore } from '../context/StoreContext';
-import { setSeoMeta } from '../utils/seo';
+import { legacyTitle, setSeoMeta } from '../utils/seo';
 
 export default function ProductPage({ legacyId }) {
   const { id } = useParams();
@@ -36,7 +36,7 @@ export default function ProductPage({ legacyId }) {
           setReviews(res.data.reviews || []);
           setActiveImg(p.image || p.galleryImages?.[0] || '');
           setSeoMeta({
-            title: `${p.metaTitle || p.name} | Edgware Cycles`,
+            title: legacyTitle(p.metaTitle || p.name),
             description: p.metaDesc || p.name,
             canonicalPath: p.legacyProductId ? `/prod_${p.legacyProductId}.html` : `/product/${p.slug || p._id}`
           });

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext';
 import HomePage from './pages/HomePage';
@@ -16,15 +16,29 @@ import {
 } from './pages/AuthAccountPages';
 import { ContactPage, DocumentPageView } from './pages/CmsContactPages';
 import AdminPage from './pages/AdminPage';
-import { setSeoMeta } from './utils/seo';
+import { resetSeoMeta, setSeoMeta } from './utils/seo';
 import Layout from './components/Layout';
+
+/** Clear the previous page's SEO tags on in-app navigation; runs before the new page sets its own. */
+function SeoRouteReset() {
+  const { pathname, search } = useLocation();
+  const firstRender = useRef(true);
+  useLayoutEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    resetSeoMeta();
+  }, [pathname, search]);
+  return null;
+}
 
 function NotFoundPage() {
   useEffect(() => {
     setSeoMeta({
       title: 'Page Not Found | Edgware Cycles',
       description: 'The page you requested could not be found.',
-      canonicalPath: window.location.pathname
+      noindex: true
     });
   }, []);
 
@@ -95,6 +109,7 @@ export default function App() {
   return (
     <StoreProvider>
       <BrowserRouter>
+        <SeoRouteReset />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/category/:id" element={<CategoryPage />} />

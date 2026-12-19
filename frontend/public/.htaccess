@@ -1,10 +1,43 @@
 Options -Indexes
 DirectoryIndex index.html
 
+# Keep the staging copy (new.*) out of Google so it never competes with the live site.
+# This switches itself off once the site is served on edgwarecycles.co.uk.
+<IfModule mod_setenvif.c>
+  SetEnvIfNoCase Host "^new\." EC_STAGING=1
+</IfModule>
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex" env=EC_STAGING
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  # BEGIN legacy-redirects
+  # (filled in by `npm run seo:prerender` in backend)
+  # END legacy-redirects
+
+  # Legacy query-string URLs -> pre-rendered pages
+  RewriteCond %{QUERY_STRING} (^|&)_a=viewProd(&|$)
+  RewriteCond %{QUERY_STRING} (^|&)productId=(\d+)
+  RewriteRule ^index\.php$ /prod_%2.html? [R=301,L]
+  RewriteCond %{QUERY_STRING} (^|&)_a=viewCat(&|$)
+  RewriteCond %{QUERY_STRING} (^|&)catId=(\d+)
+  RewriteRule ^index\.php$ /cat_%2.html? [R=301,L]
+  RewriteCond %{QUERY_STRING} (^|&)_a=viewDoc(&|$)
+  RewriteCond %{QUERY_STRING} (^|&)docId=(\d+)
+  RewriteRule ^index\.php$ /info_%2.html? [R=301,L]
+
+  # Old "tell a friend" pages -> the product page
+  RewriteRule ^(?:.*/)?tell_(\d+)\.html$ /prod_$1.html [R=301,L]
+
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
+
+  # Legacy nested URLs (e.g. /our-bicycle/probike/cat_174.html) -> pre-rendered page
+  RewriteCond %{DOCUMENT_ROOT}/$1 -f
+  RewriteRule ^(?:.*/)?((?:prod|cat|info)_\d+\.html)$ /$1 [L]
+
   RewriteRule ^ index.html [L]
 </IfModule>
