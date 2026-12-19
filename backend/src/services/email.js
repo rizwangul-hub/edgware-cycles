@@ -40,3 +40,11 @@ export async function sendPasswordResetEmail(user, resetUrl) {
     ].join('\n')
   });
 }
+
+/** Send one plain-text email with the configured SMTP account (used by the notification queue). */
+export async function sendPlainEmail({ to, subject, text, replyTo }) {
+  const transport = getTransport();
+  const from = process.env.MAIL_FROM || process.env.SMTP_USER;
+  const info = await transport.sendMail({ from, to, subject, text, ...(replyTo ? { replyTo } : {}) });
+  return { id: info?.messageId || '' };
+}

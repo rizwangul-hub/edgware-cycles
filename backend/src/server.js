@@ -3,6 +3,7 @@ import path from 'node:path';
 import app from './app.js';
 import { connectDB } from './config/db.js';
 import { startWhatsAppWorker } from './services/whatsapp.js';
+import { startEmailWorker } from './services/notifyEmail.js';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
@@ -29,6 +30,7 @@ if (process.env.NODE_ENV === 'production') {
 
 await connectDB();
 startWhatsAppWorker();
+startEmailWorker();
 
 app.listen(PORT, () => {
   console.log(`Edgware Cycles API running on port ${PORT}`);

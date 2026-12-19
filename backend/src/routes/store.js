@@ -7,6 +7,7 @@ import Review from '../models/Review.js';
 import ServiceBooking from '../models/ServiceBooking.js';
 import { ContactMessage, NewsletterSubscriber } from '../models/Inquiry.js';
 import { notifyShop, queueBookingWhatsApp } from '../services/whatsapp.js';
+import { notifyByEmail, queueBookingEmails, queueContactEmails } from '../services/notifyEmail.js';
 import { isPlaceholderProductName, LEGACY_CATEGORY_ALIASES, parsePagination } from '../utils/catalogRules.js';
 
 const router = express.Router();
@@ -407,6 +408,7 @@ router.post('/service-booking', async (req, res, next) => {
       notes
     });
     notifyShop(queueBookingWhatsApp, booking);
+    notifyByEmail(queueBookingEmails, booking);
     res.status(201).json({ success: true, booking });
   } catch (err) {
     next(err);
@@ -434,6 +436,7 @@ router.post('/contact', async (req, res, next) => {
       subject: subject?.trim() || '',
       message: message.trim()
     });
+    notifyByEmail(queueContactEmails, entry);
     res.status(201).json({ success: true, inquiry: entry });
   } catch (err) {
     next(err);
